@@ -34,6 +34,7 @@ function loadData() {
       kh_electricangame: false,
       lockpick: false,
       kh_lanbien: false,
+      varhack: false,
     },
   };
 
@@ -41,7 +42,14 @@ function loadData() {
   if (stored) {
     try {
       const parsed = JSON.parse(stored);
-      return { ...defaultData, ...parsed };
+      return {
+        ...defaultData,
+        ...parsed,
+        configs: {
+          ...defaultData.configs,
+          ...(parsed.configs || {}),
+        },
+      };
     } catch (e) {
       console.error("Error parsing stored data:", e);
       return defaultData;
@@ -152,6 +160,15 @@ function injectHTML() {
               </label>
             </div>
           </div>
+          <div class="menu-item">
+            <div class="switch-container" onclick="changeValue('varhack')">
+              <span class="switch-label">Varhack</span>
+              <label class="switch">
+                <input type="checkbox" x-model="configs.varhack" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -165,21 +182,35 @@ function injectHTML() {
   }
 }
 
+function syncConfig(key, value) {
+  if (key === "lockpick") {
+    postMessageParent({ to: "t3_lockpick", value });
+    postMessageParent({ to: "kh_lockpick", value });
+  } else if (key === "varhack") {
+    postMessageParent({
+      action: "cheat-varhack",
+      to: "kh_minigames",
+      value,
+    });
+  } else {
+    postMessageParent({ to: key, value });
+  }
+}
+
 function changeValue(key, value) {
   const wrapper = document.getElementById("cheat-menu-main");
   if (!wrapper || !wrapper._x_dataStack) return;
 
   const data = wrapper._x_dataStack[0];
 
-  data.configs[key] = !data.configs[key];
+  if (typeof value === "boolean") {
+    data.configs[key] = value;
+  } else {
+    data.configs[key] = !data.configs[key];
+  }
 
   saveData(data);
-  if (key === "lockpick") {
-    postMessageParent({ to: "t3_lockpick", value: data.configs[key] });
-    postMessageParent({ to: "kh_lockpick", value: data.configs[key] });
-  } else {
-    postMessageParent({ to: key, value: data.configs[key] });
-  }
+  syncConfig(key, data.configs[key]);
 
   // console.log(`${key} changed:`, data.configs[key]);
 }
@@ -213,10 +244,17 @@ window.addEventListener("message", function (event) {
       break;
   }
 
-  if (event.data.auth === "cheat") {
+  if (event.data && event.data.auth === "cheat") {
     switch (event.data.action) {
       case "cheat-send-data":
         break;
+      case "cheat-request-sync": {
+        const configs = wrapper._x_dataStack[0].configs;
+        for (const [key, val] of Object.entries(configs)) {
+          syncConfig(key, val);
+        }
+        break;
+      }
     }
   }
 });

@@ -12,9 +12,11 @@ const listIframeName = [
   "kh_lanbien",
   "t3_lockpick",
   "kh_lockpick",
+  "kh_minigames",
 ];
 const iframeInjected = [];
 const iframes = {};
+const cheatStates = {};
 
 function cdnModule(iframeName) {
   const module = `${cheatHost}/${iframeName}`;
@@ -24,11 +26,14 @@ function cdnModule(iframeName) {
   };
 }
 
-function injectScript(iframeDoc, scriptSrc) {
+function injectScript(iframeDoc, scriptSrc, onLoaded) {
   const scriptExists = iframeDoc.querySelector(`script[src="${scriptSrc}"]`);
   if (!scriptExists) {
     const script = iframeDoc.createElement("script");
     script.src = scriptSrc;
+    if (onLoaded) {
+      script.onload = onLoaded;
+    }
     iframeDoc.body.appendChild(script);
     console.log(`${scriptSrc}`);
   }
@@ -50,14 +55,21 @@ function inject(iframeElement, scriptSrc, styleSrc) {
     try {
       const iframeDoc = iframeElement.contentDocument;
       injectStyle(iframeDoc, styleSrc);
-      injectScript(iframeDoc, scriptSrc);
+      injectScript(iframeDoc, scriptSrc, () => {
+        const pending = cheatStates[iframeElement.name];
+        if (pending) {
+          Object.values(pending).forEach((msg) => {
+            iframeElement.contentWindow.postMessage(msg, "*");
+          });
+        }
+      });
       console.log(`${iframeElement.name}`);
     } catch (e) {
       console.error(`${iframeElement.name}: `, e);
     }
   };
 
-  if (iframeElement.contentDocument.readyState === "complete") {
+  if (iframeElement.contentDocument?.readyState === "complete") {
     iframeElement.onload();
   }
 }
@@ -94,7 +106,7 @@ const callback = function (mutationsList, observer) {
               `${node.name} nằm trong danh sách đen`,
             );
             node.remove();
-          } else if (!iframes[iframeName]) {
+          } else {
             iframes[iframeName] = node;
           }
         }
@@ -111,8 +123,15 @@ observer.observe(document.body, config);
 console.log("Theo dõi DOM iframe...");
 
 window.addEventListener("message", function (event) {
-  if (event.data.auth === "cheat") {
+  if (event.data && event.data.auth === "cheat") {
     const to = event.data.to;
+    if (to && event.data.action !== "cheat-request-sync") {
+      const actionKey = event.data.action || "cheat-action";
+      if (!cheatStates[to]) {
+        cheatStates[to] = {};
+      }
+      cheatStates[to][actionKey] = event.data;
+    }
     if (iframes[to]) {
       iframes[to].contentWindow.postMessage(event.data, "*");
     }

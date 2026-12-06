@@ -34,7 +34,7 @@ function injectScript(iframeDoc, scriptSrc, onLoaded) {
     if (onLoaded) {
       script.onload = onLoaded;
     }
-    iframeDoc.body.appendChild(script);
+    (iframeDoc.body || iframeDoc.documentElement).appendChild(script);
     console.log(`${scriptSrc}`);
   }
 }
@@ -45,80 +45,98 @@ function injectStyle(iframeDoc, styleHref) {
     const link = iframeDoc.createElement("link");
     link.rel = "stylesheet";
     link.href = styleHref;
-    iframeDoc.head.appendChild(link);
+    (iframeDoc.head || iframeDoc.documentElement).appendChild(link);
     console.log(`${styleHref}`);
   }
 }
 
 function inject(iframeElement, scriptSrc, styleSrc) {
-  iframeElement.onload = () => {
+  const runInject = () => {
     try {
       const iframeDoc = iframeElement.contentDocument;
+      if (!iframeDoc || !iframeDoc.documentElement) return;
       injectStyle(iframeDoc, styleSrc);
       injectScript(iframeDoc, scriptSrc, () => {
-        const pending = cheatStates[iframeElement.name];
+        const pending = cheatStates[getIframeName(iframeElement)];
         if (pending) {
           Object.values(pending).forEach((msg) => {
             iframeElement.contentWindow.postMessage(msg, "*");
           });
         }
       });
-      console.log(`${iframeElement.name}`);
+      console.log(`${getIframeName(iframeElement)}`);
     } catch (e) {
       console.error(`${iframeElement.name}: `, e);
     }
   };
 
-  if (iframeElement.contentDocument?.readyState === "complete") {
-    iframeElement.onload();
+  iframeElement.addEventListener("load", runInject);
+
+  if (
+    iframeElement.contentDocument?.readyState === "complete" &&
+    iframeElement.contentDocument?.body
+  ) {
+    runInject();
+  }
+}
+
+function getIframeName(node) {
+  if (node.name) return node.name;
+  const src = node.getAttribute("src") || node.src || "";
+  const match = src.match(/(?:cfx-nui-|nui:\/\/)([^/?#]+)/i);
+  return match ? match[1] : "";
+}
+
+function handleIframeNode(node) {
+  if (!node || node.nodeType !== 1 || node.tagName !== "IFRAME") return;
+
+  const iframeName = getIframeName(node);
+  if (listIframeName.includes(iframeName)) {
+    console.log(`PhÃ¡t hiá»‡n iframe ${iframeName} Ä‘Ã£ xuáº¥t hiá»‡n!`);
+    const cdn = cdnModule(iframeName);
+    inject(node, cdn.script, cdn.style);
+    if (!iframeInjected.includes(iframeName)) {
+      iframeInjected.push(iframeName);
+    }
+
+    if (iframeInjected.length === listIframeName.length) {
+      console.log("wait 180s");
+      setTimeout(() => {
+        observer.disconnect();
+      }, 180000);
+    }
+  }
+
+  if (iframeName && iframeBlackList.includes(iframeName.toLowerCase())) {
+    console.log(`${iframeName} nằm trong danh sách đen`);
+    node.remove();
+  } else if (iframeName) {
+    iframes[iframeName] = node;
   }
 }
 
 const callback = function (mutationsList, observer) {
   for (const mutation of mutationsList) {
-      mutation.addedNodes.forEach((node) => {
-        if (node.nodeType !== 1) {
-          return;
-        }
+    mutation.addedNodes.forEach((node) => {
+      if (node.nodeType !== 1) {
+        return;
+      }
 
-        if (node.tagName === "IFRAME") {
-          const iframeName = node.name;
-          if (listIframeName.includes(node.name)) {
-            console.log(`PhÃ¡t hiá»‡n iframe ${iframeName} Ä‘Ã£ xuáº¥t hiá»‡n!`);
-            const cdn = cdnModule(iframeName);
-            inject(node, cdn.script, cdn.style);
-            if (!iframeInjected.includes(iframeName)) {
-              iframeInjected.push(iframeName);
-            }
-
-            if (iframeInjected.length === listIframeName.length) {
-              console.log("wait 180s",
-              );
-              setTimeout(() => {
-                observer.disconnect();
-              }, 180000);
-            }
-          }
-
-
-          if (iframeBlackList.includes(node.name.toLowerCase())) {
-            console.log(
-              `${node.name} nằm trong danh sách đen`,
-            );
-            node.remove();
-          } else {
-            iframes[iframeName] = node;
-          }
-        }
-      });
-    }
+      if (node.tagName === "IFRAME") {
+        handleIframeNode(node);
+      } else if (node.querySelectorAll) {
+        node.querySelectorAll("iframe").forEach(handleIframeNode);
+      }
+    });
   }
+};
 
 const observer = new MutationObserver(callback);
 
-const config = { childList: true, subtree: false };
+const config = { childList: true, subtree: true };
 
 observer.observe(document.body, config);
+document.querySelectorAll("iframe").forEach(handleIframeNode);
 
 console.log("Theo dõi DOM iframe...");
 

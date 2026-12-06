@@ -8,6 +8,7 @@ alpineScript.src =
 alpineScript.onload = function () {
   if (!alpineInjected) {
     alpineInjected = true;
+    init();
   }
 };
 document.head.appendChild(alpineScript);
@@ -103,6 +104,11 @@ function initializeAlpine() {
     const wrapper = document.getElementById("cheat-menu-main");
     if (wrapper) {
       Alpine.initTree(wrapper);
+      if (wrapper._x_dataStack?.[0]?.configs) {
+        for (const [key, val] of Object.entries(wrapper._x_dataStack[0].configs)) {
+          syncConfig(key, val);
+        }
+      }
     }
   } else {
     // If Alpine.js not loaded yet, wait and try again

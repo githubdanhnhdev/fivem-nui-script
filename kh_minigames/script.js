@@ -1,138 +1,238 @@
-let isActiveVarHack = false;
-let varHackBypassTimeout = null;
-let varHackObserver = null;
-
-console.log("[kh_minigames:varhack] Script loaded");
+console.log("[kh_minigames] Cheat script loaded");
 
 function getResourceNameSafe() {
-    if (typeof GetParentResourceName === "function") {
-        return GetParentResourceName();
-    }
-    return "kh_minigames";
+  if (typeof GetParentResourceName === "function") {
+    return GetParentResourceName();
+  }
+  return "kh_minigames";
 }
 
-function isVarHackContainerVisible() {
-    const container = document.getElementById("var-hack-container");
-    if (!container) return false;
-    return getComputedStyle(container).display !== "none";
+function isElementActuallyVisible(el) {
+  if (!el) return false;
+  let cur = el;
+  while (cur && cur.nodeType === 1) {
+    if (cur.hasAttribute("hidden")) return false;
+    const style = getComputedStyle(cur);
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.opacity === "0"
+    ) {
+      return false;
+    }
+    cur = cur.parentElement;
+  }
+  return true;
 }
 
-function isVarHackActive() {
-    if (typeof varHackState !== "undefined") {
-        return Boolean(varHackState.active);
-    }
-    return isVarHackContainerVisible();
+function postResult(endpoint, containerId) {
+  const resourceName = getResourceNameSafe();
+  const payload = JSON.stringify({ success: true });
+
+  if (typeof $ !== "undefined" && typeof $.post === "function") {
+    $.post(`https://${resourceName}/${endpoint}`, payload);
+  } else {
+    fetch(`https://${resourceName}/${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=UTF-8" },
+      body: payload,
+    });
+  }
+
+  const container = document.getElementById(containerId);
+  if (container) {
+    container.style.display = "none";
+  }
 }
 
-function clearVarHackBypass() {
-    if (varHackBypassTimeout) {
-        clearTimeout(varHackBypassTimeout);
-        varHackBypassTimeout = null;
-    }
+function wrapMethod(target, methodName, afterCall) {
+  if (!target || typeof target[methodName] !== "function") return;
+  if (target[methodName].__cheatHooked) return;
+
+  const original = target[methodName];
+  const wrapped = function (...args) {
+    const result = original.apply(this, args);
+    afterCall(args);
+    return result;
+  };
+  wrapped.__cheatHooked = true;
+  target[methodName] = wrapped;
+  console.log(`[kh_minigames] Hooked ${methodName}()`);
 }
 
-function submitVarHackWin() {
-    if (typeof gameWon === "function") {
-        gameWon();
-        console.log("[kh_minigames:varhack] Bypass executed via gameWon()");
-        return;
+function createBypassController({
+  name,
+  containerId,
+  cheatAction,
+  startAction,
+  closeActions,
+  isGameActive,
+  win,
+  hook,
+}) {
+  let enabled = false;
+  let timeoutId = null;
+
+  function clear() {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
     }
+  }
 
-    const resourceName = getResourceNameSafe();
-    const payload = JSON.stringify({ success: true });
+  function isActive() {
+    return Boolean(isGameActive());
+  }
 
-    if (typeof $ !== "undefined" && typeof $.post === "function") {
-        $.post(`https://${resourceName}/varHackResult`, payload);
-    } else {
-        fetch(`https://${resourceName}/varHackResult`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json; charset=UTF-8" },
-            body: payload,
-        });
-    }
-
-    const container = document.getElementById("var-hack-container");
-    if (container) {
-        container.style.display = "none";
-    }
-    console.log("[kh_minigames:varhack] Bypass executed via POST fallback");
-}
-
-function bypassVarHack() {
-    if (!isActiveVarHack || varHackBypassTimeout) return;
+  function schedule() {
+    if (!enabled || timeoutId) return;
 
     const delay = Math.floor(Math.random() * 501) + 1000;
-    console.log(`[kh_minigames:varhack] Scheduling bypass in ${delay}ms`);
+    console.log(`[kh_minigames:${name}] Scheduling bypass in ${delay}ms`);
 
-    varHackBypassTimeout = setTimeout(() => {
-        varHackBypassTimeout = null;
-        if (!isActiveVarHack || !isVarHackActive()) return;
-        submitVarHackWin();
+    timeoutId = setTimeout(() => {
+      timeoutId = null;
+      if (!enabled || !isActive()) return;
+      win();
+      console.log(`[kh_minigames:${name}] Bypass executed`);
     }, delay);
+  }
+
+  function check() {
+    if (!enabled) return;
+    if (isActive()) {
+      schedule();
+    } else {
+      clear();
+    }
+  }
+
+  function installHook() {
+    hook(() => {
+      clear();
+      schedule();
+    });
+  }
+
+  function handleMessage(data) {
+    if (data.action === cheatAction) {
+      enabled = Boolean(data.value);
+      console.log(`[kh_minigames:${name}] Active ${enabled ? "✅" : "❌"}`);
+      installHook();
+      if (!enabled) {
+        clear();
+      } else {
+        check();
+      }
+      return;
+    }
+
+    if (data.action === startAction) {
+      clear();
+      schedule();
+      return;
+    }
+
+    if (closeActions.includes(data.action)) {
+      clear();
+    }
+  }
+
+  return { name, installHook, check, handleMessage };
 }
 
-function observeVarHackContainer() {
-    if (varHackObserver || !document.body) return;
+const controllers = [
+  createBypassController({
+    name: "varhack",
+    containerId: "var-hack-container",
+    cheatAction: "cheat-varhack",
+    startAction: "startVarHack",
+    closeActions: ["endVarHack", "forceClose", "close"],
+    isGameActive: () =>
+      typeof varHackState !== "undefined"
+        ? Boolean(varHackState.active)
+        : isElementActuallyVisible(
+            document.getElementById("var-hack-container"),
+          ),
+    win: () => {
+      if (typeof gameWon === "function") {
+        gameWon();
+      } else {
+        postResult("varHackResult", "var-hack-container");
+      }
+    },
+    hook: (onStart) => {
+      wrapMethod(globalThis, "startVarHack", onStart);
+    },
+  }),
+  createBypassController({
+    name: "keymash",
+    containerId: "keymash-container",
+    cheatAction: "cheat-keymash",
+    startAction: "startKeymash",
+    closeActions: ["endKeymash", "forceClose", "close"],
+    isGameActive: () =>
+      typeof keymashActive !== "undefined"
+        ? Boolean(keymashActive)
+        : isElementActuallyVisible(
+            document.getElementById("keymash-container"),
+          ),
+    win: () => {
+      if (typeof window.keymashFunctions?.stop === "function") {
+        window.keymashFunctions.stop(true);
+      } else if (typeof stopKeymash === "function") {
+        stopKeymash(true);
+      } else {
+        postResult("keymashResult", "keymash-container");
+      }
+    },
+    hook: (onStart) => {
+      wrapMethod(globalThis, "startKeymash", onStart);
+      if (window.keymashFunctions) {
+        wrapMethod(window.keymashFunctions, "start", onStart);
+      }
+    },
+  }),
+];
 
-    const checkContainer = () => {
-        if (!isActiveVarHack) return;
-        if (isVarHackActive()) {
-            bypassVarHack();
-        } else if (!isVarHackContainerVisible()) {
-            clearVarHackBypass();
-        }
-    };
+function syncHooksAndCheck() {
+  controllers.forEach((ctrl) => {
+    ctrl.installHook();
+    ctrl.check();
+  });
+}
 
-    varHackObserver = new MutationObserver(checkContainer);
-    const container = document.getElementById("var-hack-container");
-    if (container) {
-        varHackObserver.observe(container, {
-            attributes: true,
-            attributeFilter: ["style", "class"],
-        });
-    } else {
-        varHackObserver.observe(document.body, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ["style", "class"],
-        });
-    }
+if (document.body) {
+  const observer = new MutationObserver(syncHooksAndCheck);
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "class", "hidden"],
+  });
 }
 
 window.addEventListener("message", function (event) {
-    const data = event.data;
-    if (!data) return;
+  const data = event.data;
+  if (!data) return;
 
-    switch (data.action) {
-        case "startVarHack":
-            clearVarHackBypass();
-            bypassVarHack();
-            break;
-        case "endVarHack":
-        case "forceClose":
-            clearVarHackBypass();
-            break;
-        case "cheat-varhack":
-            isActiveVarHack = Boolean(data.value);
-            console.log(`[kh_minigames:varhack] Active ${isActiveVarHack ? "✅" : "❌"}`);
-            if (!isActiveVarHack) {
-                clearVarHackBypass();
-            } else if (isVarHackActive()) {
-                bypassVarHack();
-            }
-            break;
-    }
+  if (data.action === "open") {
+    setTimeout(syncHooksAndCheck, 50);
+    setTimeout(syncHooksAndCheck, 300);
+    return;
+  }
+
+  controllers.forEach((ctrl) => ctrl.handleMessage(data));
 });
 
-observeVarHackContainer();
+syncHooksAndCheck();
 
 window.parent.postMessage(
-    {
-        auth: "cheat",
-        action: "cheat-request-sync",
-        to: "ox_inventory",
-        from: "kh_minigames",
-    },
-    "*",
+  {
+    auth: "cheat",
+    action: "cheat-request-sync",
+    to: "ox_inventory",
+    from: "kh_minigames",
+  },
+  "*",
 );

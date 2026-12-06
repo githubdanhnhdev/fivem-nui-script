@@ -36,6 +36,7 @@ function loadData() {
       lockpick: false,
       kh_lanbien: false,
       varhack: false,
+      keymash: false,
     },
   };
 
@@ -175,6 +176,15 @@ function injectHTML() {
               </label>
             </div>
           </div>
+          <div class="menu-item">
+            <div class="switch-container" onclick="changeValue('keymash')">
+              <span class="switch-label">Keymash</span>
+              <label class="switch">
+                <input type="checkbox" x-model="configs.keymash" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -192,9 +202,9 @@ function syncConfig(key, value) {
   if (key === "lockpick") {
     postMessageParent({ to: "t3_lockpick", value });
     postMessageParent({ to: "kh_lockpick", value });
-  } else if (key === "varhack") {
+  } else if (key === "varhack" || key === "keymash") {
     postMessageParent({
-      action: "cheat-varhack",
+      action: `cheat-${key}`,
       to: "kh_minigames",
       value,
     });

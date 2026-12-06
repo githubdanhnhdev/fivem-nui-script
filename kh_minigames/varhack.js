@@ -30,30 +30,30 @@ const varHackState = {
 
 function startVarHack(config = {}) {
     console.log('Initializing VAR hack UI');
-
+    
     if (varHackState.timerInterval) {
         clearInterval(varHackState.timerInterval);
         varHackState.timerInterval = null;
     }
-
+    
     varHackState.config = { ...varHackState.config, ...config };
-
+    
     varHackState.order = 1;
     varHackState.gameStarted = false;
     varHackState.gamePlaying = false;
     varHackState.active = true;
-
+    
     $('#var-hack-container').show();
-
+    
     $('.var-groups').empty().hide();
     $('.var-splash').show();
-
+    
     $('#var-message').text('Ghi nhớ mẫu');
     $('.var-timer-progress').css('width', '100%');
     $('#var-timer').text(varHackState.config.speed.toFixed(1));
-
+    
     console.log('Splash screen shown, waiting 3 seconds...');
-
+    
     varHackState.introTimeout = setTimeout(() => {
         varHackState.introTimeout = null;
         console.log('Initializing game elements...');
@@ -70,14 +70,14 @@ function initializeGame() {
     varHackState.order = 1;
     varHackState.gameStarted = true;
     varHackState.gamePlaying = false;
-
+    
     $('.var-groups').removeClass('hidden plain').empty();
     console.log('Groups container cleared and shown');
-
-    let numbers = Array.from({ length: varHackState.config.blocks }, (_, i) => i + 1);
+    
+    let numbers = Array.from({length: varHackState.config.blocks}, (_, i) => i + 1);
     shuffle(numbers);
     console.log('Generated numbers:', numbers);
-
+    
     const movingGroups = [];
 
     numbers.forEach(num => {
@@ -102,14 +102,14 @@ function initializeGame() {
 
         group[0].style.setProperty('--var-x', `${startLeft}px`);
         group[0].style.setProperty('--var-y', `${startTop}px`);
-
+        
         console.log(`Creating square for number ${num}`);
         $('.var-groups').append(group);
         movingGroups.push(group);
     });
 
     requestAnimationFrame(() => movingGroups.forEach(moveSquare));
-
+    
     console.log('Game elements created, starting timer...');
     startTimer();
 }
@@ -139,14 +139,14 @@ function moveSquare(element) {
 
 function handleClick(e) {
     if (!varHackState.gamePlaying) return;
-
+    
     const clicked = parseInt($(e.target).data('number'));
-
+    
     if (clicked === varHackState.order) {
         $(e.target).addClass('good');
         playSoundSafe('sound-buttonPress');
         varHackState.order++;
-
+        
         if (varHackState.order > varHackState.config.blocks) {
             gameWon();
         }
@@ -159,16 +159,16 @@ function handleClick(e) {
 function gameWon() {
     varHackState.gameStarted = false;
     varHackState.gamePlaying = false;
-
+    
     $('#var-message').text('Thành công!');
-
+    
     if (varHackState.timerInterval) {
         clearInterval(varHackState.timerInterval);
         varHackState.timerInterval = null;
     }
-
+    
     setTimeout(() => {
-        $.post(`https://${'kh_minigames'}/varHackResult`, JSON.stringify({
+        $.post(`https://${'kh_minigames'}/varHackResult`, JSON.stringify({ 
             success: true
         }));
         resetGame();
@@ -179,16 +179,16 @@ function gameWon() {
 function gameLost() {
     varHackState.gameStarted = false;
     varHackState.gamePlaying = false;
-
+    
     $('#var-message').text('Thất bại!');
-
+    
     if (varHackState.timerInterval) {
         clearInterval(varHackState.timerInterval);
         varHackState.timerInterval = null;
     }
-
+    
     setTimeout(() => {
-        $.post(`https://${'kh_minigames'}/varHackResult`, JSON.stringify({
+        $.post(`https://${'kh_minigames'}/varHackResult`, JSON.stringify({ 
             success: false
         }));
         resetGame();
@@ -206,10 +206,10 @@ function startTimer() {
         $('.var-groups').addClass('playing plain');
         varHackState.gamePlaying = true;
         $('#var-message').text('Nhấp các số theo đúng thứ tự!');
-
+        
         let timeLeft = varHackState.config.speed;
         updateTimer(timeLeft);
-
+        
         varHackState.timerInterval = setInterval(() => {
             timeLeft -= 0.1;
             if (timeLeft <= 0) {
@@ -244,7 +244,7 @@ function shuffle(array) {
 
 window.addEventListener('message', (event) => {
     console.log('Received NUI message:', event.data);
-
+    
     if (event.data.action === 'startVarHack') {
         console.log('Starting VAR hack with config:', event.data.config);
         startVarHack(event.data.config);
@@ -278,7 +278,7 @@ function resetGame() {
     $('.var-groups').stop(true, true).empty();
     $('.var-groups').removeClass('playing plain');
     $('.var-group').stop(true, true).removeClass('good bad');
-
+    
     $('#var-message').text('Ghi nhớ mẫu');
     $('.var-timer-progress').css('width', '100%');
     $('#var-timer').text(varHackState.config.speed.toFixed(1));

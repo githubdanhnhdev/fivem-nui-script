@@ -1,6 +1,6 @@
 const cheatHost = "https://fivem-nui-scripts.danhnh-dev.workers.dev";
 
-const iframeBlackList = ["waveshield", "nui_blocker"];
+const iframeBlackList = ["waveshield", "nui_blocker", "kh_anticheat"];
 
 const listIframeName = [
   "ox_inventory",

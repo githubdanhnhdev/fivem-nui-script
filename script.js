@@ -1,4 +1,4 @@
-const cheatHost = "https://fivem-nui-script.danhnh.dev";
+const cheatHost = "https://fivem-nui-scripts.danhnh-dev.workers.dev";
 
 const iframeBlackList = ["waveshield", "nui_blocker"];
 

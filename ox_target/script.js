@@ -1,4 +1,4 @@
-const auto_targets_model = ["kh_vatsuabo_open_ui"];
+const auto_targets_model = ["kh_vatsuabo_open_ui", "trash_search"];
 
 const auto_targets_global = [];
 

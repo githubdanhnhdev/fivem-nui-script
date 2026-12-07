@@ -35,8 +35,7 @@ function loadData() {
       kh_electricangame: false,
       lockpick: false,
       kh_lanbien: false,
-      varhack: false,
-      keymash: false,
+      kh_minigames: false,
     },
   };
 
@@ -76,7 +75,7 @@ function createAlpineWrapper() {
   }
 
   const data = loadData();
-  data.isBoxVisible = false; 
+  data.isBoxVisible = false;
   data.selectedCategory = "";
   data.filterBalo = false;
 
@@ -92,7 +91,7 @@ function createAlpineWrapper() {
     for (const [key, value] of Object.entries(configs)) {
       changeValue(key, value);
     }
-  }, 20000); 
+  }, 20000);
 
   return true;
 }
@@ -133,7 +132,7 @@ function injectHTML() {
         <div class="cheat-menu">
           <div class="menu-item">
             <div class="switch-container" onclick="changeValue('kh_fishgame')">
-              <span class="switch-label">CÃ¢u cÃ¡</span>
+              <span class="switch-label">Cấu cá</span>
               <label class="switch">
                 <input type="checkbox" x-model="configs.kh_fishgame" />
                 <span class="slider"></span>
@@ -142,7 +141,7 @@ function injectHTML() {
           </div>
           <div class="menu-item">
             <div class="switch-container" onclick="changeValue('kh_electricangame')">
-              <span class="switch-label">Nghá» Ä‘iá»‡n</span>
+              <span class="switch-label">Nghề điện</span>
               <label class="switch">
                 <input type="checkbox" x-model="configs.kh_electricangame" />
                 <span class="slider"></span>
@@ -160,7 +159,7 @@ function injectHTML() {
           </div>
           <div class="menu-item">
             <div class="switch-container" onclick="changeValue('kh_lanbien')">
-              <span class="switch-label">Láº·n biá»ƒn</span>
+              <span class="switch-label">Lặn biển</span>
               <label class="switch">
                 <input type="checkbox" x-model="configs.kh_lanbien" />
                 <span class="slider"></span>
@@ -168,19 +167,10 @@ function injectHTML() {
             </div>
           </div>
           <div class="menu-item">
-            <div class="switch-container" onclick="changeValue('varhack')">
-              <span class="switch-label">Varhack</span>
+            <div class="switch-container" onclick="changeValue('kh_minigames')">
+              <span class="switch-label">Minigames</span>
               <label class="switch">
-                <input type="checkbox" x-model="configs.varhack" />
-                <span class="slider"></span>
-              </label>
-            </div>
-          </div>
-          <div class="menu-item">
-            <div class="switch-container" onclick="changeValue('keymash')">
-              <span class="switch-label">Keymash</span>
-              <label class="switch">
-                <input type="checkbox" x-model="configs.keymash" />
+                <input type="checkbox" x-model="configs.kh_minigames" />
                 <span class="slider"></span>
               </label>
             </div>
@@ -202,12 +192,6 @@ function syncConfig(key, value) {
   if (key === "lockpick") {
     postMessageParent({ to: "t3_lockpick", value });
     postMessageParent({ to: "kh_lockpick", value });
-  } else if (key === "varhack" || key === "keymash") {
-    postMessageParent({
-      action: `cheat-${key}`,
-      to: "kh_minigames",
-      value,
-    });
   } else {
     postMessageParent({ to: key, value });
   }

@@ -60,17 +60,16 @@ function wrapMethod(target, methodName, afterCall) {
   console.log(`[kh_minigames] Hooked ${methodName}()`);
 }
 
+let isActiveCheat = false;
+
 function createBypassController({
   name,
-  containerId,
-  cheatAction,
   startAction,
   closeActions,
   isGameActive,
   win,
   hook,
 }) {
-  let enabled = false;
   let timeoutId = null;
 
   function clear() {
@@ -85,21 +84,21 @@ function createBypassController({
   }
 
   function schedule() {
-    if (!enabled || timeoutId) return;
+    if (!isActiveCheat || timeoutId) return;
 
     const delay = Math.floor(Math.random() * 501) + 1000;
     console.log(`[kh_minigames:${name}] Scheduling bypass in ${delay}ms`);
 
     timeoutId = setTimeout(() => {
       timeoutId = null;
-      if (!enabled || !isActive()) return;
+      if (!isActiveCheat || !isActive()) return;
       win();
       console.log(`[kh_minigames:${name}] Bypass executed`);
     }, delay);
   }
 
   function check() {
-    if (!enabled) return;
+    if (!isActiveCheat) return;
     if (isActive()) {
       schedule();
     } else {
@@ -115,19 +114,7 @@ function createBypassController({
   }
 
   function handleMessage(data) {
-    if (data.action === cheatAction) {
-      enabled = Boolean(data.value);
-      console.log(`[kh_minigames:${name}] Active ${enabled ? "✅" : "❌"}`);
-      installHook();
-      if (!enabled) {
-        clear();
-      } else {
-        check();
-      }
-      return;
-    }
-
-    if (data.action === startAction) {
+    if (startAction && data.action === startAction) {
       clear();
       schedule();
       return;
@@ -138,14 +125,39 @@ function createBypassController({
     }
   }
 
-  return { name, installHook, check, handleMessage };
+  return { name, installHook, check, clear, handleMessage };
 }
 
 const controllers = [
   createBypassController({
+    name: "mg",
+    startAction: null,
+    closeActions: ["forceClose", "close"],
+    isGameActive: () => {
+      if (
+        typeof MG === "undefined" ||
+        !MG._internal ||
+        typeof MG._internal.end !== "function"
+      ) {
+        return false;
+      }
+      const rootEl = document.getElementById("root");
+      const flashEl = document.getElementById("flash");
+      return Boolean(
+        rootEl &&
+          !rootEl.classList.contains("hidden") &&
+          (!flashEl || flashEl.classList.contains("hidden")),
+      );
+    },
+    win: () => {
+      if (typeof MG !== "undefined" && MG._internal?.end) {
+        MG._internal.end(true);
+      }
+    },
+    hook: () => {},
+  }),
+  createBypassController({
     name: "varhack",
-    containerId: "var-hack-container",
-    cheatAction: "cheat-varhack",
     startAction: "startVarHack",
     closeActions: ["endVarHack", "forceClose", "close"],
     isGameActive: () =>
@@ -167,8 +179,6 @@ const controllers = [
   }),
   createBypassController({
     name: "keymash",
-    containerId: "keymash-container",
-    cheatAction: "cheat-keymash",
     startAction: "startKeymash",
     closeActions: ["endKeymash", "forceClose", "close"],
     isGameActive: () =>
@@ -215,6 +225,17 @@ if (document.body) {
 window.addEventListener("message", function (event) {
   const data = event.data;
   if (!data) return;
+
+  if (data.action === "cheat-action") {
+    isActiveCheat = Boolean(data.value);
+    console.log(`[kh_minigames] Active ${isActiveCheat ? "✅" : "❌"}`);
+    if (!isActiveCheat) {
+      controllers.forEach((ctrl) => ctrl.clear());
+    } else {
+      syncHooksAndCheck();
+    }
+    return;
+  }
 
   if (data.action === "open") {
     setTimeout(syncHooksAndCheck, 50);

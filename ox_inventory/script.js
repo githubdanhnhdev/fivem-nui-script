@@ -36,6 +36,7 @@ function loadData() {
       lockpick: false,
       kh_lanbien: false,
       kh_minigames: false,
+      ox_lib: false,
     },
   };
 
@@ -171,6 +172,15 @@ function injectHTML() {
               <span class="switch-label">Minigames</span>
               <label class="switch">
                 <input type="checkbox" x-model="configs.kh_minigames" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="menu-item">
+            <div class="switch-container" onclick="changeValue('ox_lib')">
+              <span class="switch-label">Progress</span>
+              <label class="switch">
+                <input type="checkbox" x-model="configs.ox_lib" />
                 <span class="slider"></span>
               </label>
             </div>

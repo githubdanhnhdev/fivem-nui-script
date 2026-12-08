@@ -1,3 +1,4 @@
+/* Tạm thời tắt tính năng skip progress bar trong ox_lib
 let isActiveCheat = false;
 let progressBypassTimer = null;
 
@@ -44,7 +45,7 @@ function triggerProgressBypass(duration) {
     progressBypassTimer = null;
     if (!isActiveCheat) return;
     window.postMessage({ action: "progressCancel", __bypass: true }, "*");
-    console.log("[ox_lib] Bypassed progress via progressCancel -> progressComplete");
+    console.log("[ox_lib] Closed progress UI -> triggers onExitComplete(progressComplete)");
   }, 250);
 }
 
@@ -79,6 +80,7 @@ window.addEventListener("message", function (event) {
   switch (data.action) {
     case "progress":
     case "circleProgress":
+      console.log("[ox_lib] Received:", data.action, data.data);
       triggerProgressBypass(data.data?.duration);
       break;
     case "progressCancel":
@@ -98,3 +100,4 @@ window.parent.postMessage(
   },
   "*",
 );
+*/

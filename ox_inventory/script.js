@@ -36,7 +36,7 @@ function loadData() {
       lockpick: false,
       kh_lanbien: false,
       kh_minigames: false,
-      ox_lib: false,
+      // ox_lib: false,
     },
   };
 
@@ -176,6 +176,7 @@ function injectHTML() {
               </label>
             </div>
           </div>
+          <!--
           <div class="menu-item">
             <div class="switch-container" onclick="changeValue('ox_lib')">
               <span class="switch-label">Progress</span>
@@ -185,6 +186,7 @@ function injectHTML() {
               </label>
             </div>
           </div>
+          -->
         </div>
       </div>
     </div>
@@ -199,6 +201,7 @@ function injectHTML() {
 }
 
 function syncConfig(key, value) {
+  if (key === "ox_lib") return;
   if (key === "lockpick") {
     postMessageParent({ to: "t3_lockpick", value });
     postMessageParent({ to: "kh_lockpick", value });

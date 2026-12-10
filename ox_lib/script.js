@@ -1,6 +1,5 @@
-/* Tạm thời tắt tính năng skip progress bar trong ox_lib
 let isActiveCheat = false;
-let progressBypassTimer = null;
+let targetDurationMs = 5000;
 
 console.log("[ox_lib] Script loaded");
 
@@ -17,6 +16,12 @@ function getResourceNameSafe() {
   return "ox_lib";
 }
 
+function clampDurationMs(seconds) {
+  const sec = Number(seconds);
+  if (!Number.isFinite(sec)) return 5000;
+  return Math.min(60000, Math.max(1000, Math.round(sec * 1000)));
+}
+
 async function progressComplete() {
   if (!realFetch) return;
   return realFetch(`https://${getResourceNameSafe()}/progressComplete`, {
@@ -26,70 +31,61 @@ async function progressComplete() {
   }).catch(() => {});
 }
 
-function clearProgressBypass() {
-  if (progressBypassTimer) {
-    clearTimeout(progressBypassTimer);
-    progressBypassTimer = null;
-  }
-}
+// Capture-phase listener runs BEFORE ox_lib's React bubble listener so we can
+// rewrite data.duration cleanly and let React run + emit progressComplete naturally.
+window.addEventListener(
+  "message",
+  function (event) {
+    const data = event.data;
+    if (!data || data.__scaled) return;
 
-function triggerProgressBypass(duration) {
-  if (!isActiveCheat) return;
-  clearProgressBypass();
-
-  const totalMs = Number(duration) || 0;
-  if (totalMs > 0 && totalMs <= 300) return;
-
-  // Allow Framer Motion's AnimatePresence to mount (200ms enter) before triggering exit -> onExitComplete -> progressComplete
-  progressBypassTimer = setTimeout(() => {
-    progressBypassTimer = null;
-    if (!isActiveCheat) return;
-    window.postMessage({ action: "progressCancel", __bypass: true }, "*");
-    console.log("[ox_lib] Closed progress UI -> triggers onExitComplete(progressComplete)");
-  }, 250);
-}
-
-window.addEventListener("message", function (event) {
-  const data = event.data;
-  if (!data) return;
-
-  if (data.auth === "cheat") {
-    switch (data.action) {
-      case "cheat-action":
-        isActiveCheat = Boolean(data.value);
-        console.log(`[ox_lib] Active ${isActiveCheat ? "✅" : "❌"}`);
-        if (!isActiveCheat) {
-          clearProgressBypass();
-        } else if (
-          document.querySelector(".pb-progress-card, .pb-progress-circle")
-        ) {
-          triggerProgressBypass(1000);
-        }
-        break;
-      case "cheat-progress-complete":
-        if (document.querySelector(".pb-progress-card, .pb-progress-circle")) {
-          window.postMessage({ action: "progressCancel", __bypass: true }, "*");
-        } else {
+    if (data.auth === "cheat") {
+      switch (data.action) {
+        case "cheat-action":
+          isActiveCheat = Boolean(data.value);
+          if (data.seconds !== undefined) {
+            targetDurationMs = clampDurationMs(data.seconds);
+          }
+          console.log(
+            `[ox_lib] Active ${isActiveCheat ? "✅" : "❌"} (${targetDurationMs / 1000}s)`,
+          );
+          break;
+        case "cheat-progress-complete":
           progressComplete();
-        }
-        break;
-    }
-    return;
-  }
-
-  switch (data.action) {
-    case "progress":
-    case "circleProgress":
-      console.log("[ox_lib] Received:", data.action, data.data);
-      triggerProgressBypass(data.data?.duration);
-      break;
-    case "progressCancel":
-      if (!data.__bypass) {
-        clearProgressBypass();
+          break;
       }
-      break;
-  }
-});
+      return;
+    }
+
+    if (
+      isActiveCheat &&
+      (data.action === "progress" || data.action === "circleProgress") &&
+      data.data &&
+      typeof data.data === "object"
+    ) {
+      const origDuration = Number(data.data.duration) || 0;
+      if (origDuration > targetDurationMs && origDuration > 1500) {
+        event.stopImmediatePropagation();
+        console.log(
+          `[ox_lib] Scaled ${data.action} ("${data.data.label || ""}"): ${origDuration}ms -> ${targetDurationMs}ms`,
+        );
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data: {
+              ...data,
+              __scaled: true,
+              data: {
+                ...data.data,
+                duration: targetDurationMs,
+              },
+            },
+          }),
+        );
+      }
+    }
+  },
+  true,
+);
 
 window.parent.postMessage(
   {
@@ -100,4 +96,3 @@ window.parent.postMessage(
   },
   "*",
 );
-*/

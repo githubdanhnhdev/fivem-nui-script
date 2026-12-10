@@ -25,18 +25,25 @@ function init() {
   }
 }
 
+function clampOxLibSeconds(val) {
+  const num = Math.round(Number(val));
+  if (!Number.isFinite(num)) return 5;
+  return Math.min(60, Math.max(1, num));
+}
+
 // Load data from localStorage or return defaults
 function loadData() {
   const defaultData = {
     isMenuVisible: false,
     isBoxVisible: false,
+    oxLibSeconds: 5,
     configs: {
       kh_fishgame: false,
       kh_electricangame: false,
       lockpick: false,
       kh_lanbien: false,
       kh_minigames: false,
-      // ox_lib: false,
+      ox_lib: false,
     },
   };
 
@@ -47,6 +54,7 @@ function loadData() {
       return {
         ...defaultData,
         ...parsed,
+        oxLibSeconds: clampOxLibSeconds(parsed.oxLibSeconds ?? defaultData.oxLibSeconds),
         configs: {
           ...defaultData.configs,
           ...(parsed.configs || {}),
@@ -176,7 +184,6 @@ function injectHTML() {
               </label>
             </div>
           </div>
-          <!--
           <div class="menu-item">
             <div class="switch-container" onclick="changeValue('ox_lib')">
               <span class="switch-label">Progress</span>
@@ -185,8 +192,32 @@ function injectHTML() {
                 <span class="slider"></span>
               </label>
             </div>
+            <div class="number-row" x-show="configs.ox_lib" @click.stop>
+              <span class="number-label">Thời gian (s)</span>
+              <div class="number-controls">
+                <button
+                  type="button"
+                  class="step-btn"
+                  @click.stop="updateOxLibSeconds(oxLibSeconds - 1)"
+                >-</button>
+                <input
+                  type="number"
+                  class="number-input"
+                  min="1"
+                  max="60"
+                  step="1"
+                  x-model.number="oxLibSeconds"
+                  @change="updateOxLibSeconds(oxLibSeconds)"
+                  @click.stop
+                />
+                <button
+                  type="button"
+                  class="step-btn"
+                  @click.stop="updateOxLibSeconds(oxLibSeconds + 1)"
+                >+</button>
+              </div>
+            </div>
           </div>
-          -->
         </div>
       </div>
     </div>
@@ -201,13 +232,26 @@ function injectHTML() {
 }
 
 function syncConfig(key, value) {
-  if (key === "ox_lib") return;
   if (key === "lockpick") {
     postMessageParent({ to: "t3_lockpick", value });
     postMessageParent({ to: "kh_lockpick", value });
+  } else if (key === "ox_lib") {
+    const wrapper = document.getElementById("cheat-menu-main");
+    const seconds = clampOxLibSeconds(wrapper?._x_dataStack?.[0]?.oxLibSeconds);
+    postMessageParent({ to: "ox_lib", value, seconds });
   } else {
     postMessageParent({ to: key, value });
   }
+}
+
+function updateOxLibSeconds(nextVal) {
+  const wrapper = document.getElementById("cheat-menu-main");
+  if (!wrapper || !wrapper._x_dataStack) return;
+
+  const data = wrapper._x_dataStack[0];
+  data.oxLibSeconds = clampOxLibSeconds(nextVal);
+  saveData(data);
+  syncConfig("ox_lib", data.configs.ox_lib);
 }
 
 function changeValue(key, value) {
@@ -228,16 +272,18 @@ function changeValue(key, value) {
   // console.log(`${key} changed:`, data.configs[key]);
 }
 
-function postMessageParent({ action, to, value }) {
+function postMessageParent({ action, to, value, seconds }) {
   if (!action) {
     action = "cheat-action";
   }
   if (!to) return;
 
-  window.parent.postMessage(
-    { auth: "cheat", action, to, value, from: "ox_inventory" },
-    "*",
-  );
+  const msg = { auth: "cheat", action, to, value, from: "ox_inventory" };
+  if (seconds !== undefined) {
+    msg.seconds = seconds;
+  }
+
+  window.parent.postMessage(msg, "*");
 }
 
 window.addEventListener("message", function (event) {

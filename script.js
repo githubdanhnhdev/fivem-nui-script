@@ -92,18 +92,11 @@ function handleIframeNode(node) {
 
   const iframeName = getIframeName(node);
   if (listIframeName.includes(iframeName)) {
-    console.log(`PhÃ¡t hiá»‡n iframe ${iframeName} Ä‘Ã£ xuáº¥t hiá»‡n!`);
+    console.log(`Phát hiện iframe ${iframeName} đã xuất hiện!`);
     const cdn = cdnModule(iframeName);
     inject(node, cdn.script, cdn.style);
     if (!iframeInjected.includes(iframeName)) {
       iframeInjected.push(iframeName);
-    }
-
-    if (iframeInjected.length === listIframeName.length) {
-      console.log("wait 180s");
-      setTimeout(() => {
-        observer.disconnect();
-      }, 180000);
     }
   }
 
@@ -143,14 +136,18 @@ console.log("Theo dõi DOM iframe...");
 window.addEventListener("message", function (event) {
   if (event.data && event.data.auth === "cheat") {
     const to = event.data.to;
-    if (to && event.data.action !== "cheat-request-sync") {
+    if (
+      to &&
+      event.data.action !== "cheat-request-sync" &&
+      !event.data.transient
+    ) {
       const actionKey = event.data.action || "cheat-action";
       if (!cheatStates[to]) {
         cheatStates[to] = {};
       }
       cheatStates[to][actionKey] = event.data;
     }
-    if (iframes[to]) {
+    if (iframes[to]?.contentWindow) {
       iframes[to].contentWindow.postMessage(event.data, "*");
     }
   }

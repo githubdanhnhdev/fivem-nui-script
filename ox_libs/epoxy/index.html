@@ -1,0 +1,42 @@
+GetParentResourceName = function()
+{
+return "ox_lib";
+}
+window.GetParentResourceName = GetParentResourceName;
+
+if (GetParentResourceName() == "loadingScreen")
+{
+let handoverBlob = "{\"endpoints\":null}";
+try
+{
+window.nuiHandoverData = handoverBlob ? JSON.parse(handoverBlob) : {};
+}
+catch(e)
+{
+window.nuiHandoverData = {}
+}
+window.nuiHandoverData.serverAddress = "171.242.250.99:30120";
+}
+
+// Epoxy handling
+registerEpoxyHandler(function(type, data)
+{
+switch (type) {
+case "allowRefocus":
+shouldNotifyBlur = true;
+break;
+case "denyRefocus":
+shouldNotifyBlur = false;
+break;
+}
+});
+
+shouldNotifyBlur = false;
+
+window.addEventListener("blur", (event) => {
+if (shouldNotifyBlur) {
+window.parent.postMessage({ type: "frameBlurred", frameName: GetParentResourceName() }, "*");
+}
+});
+
+window.parent.postMessage({ type: "frameLoaded", frameName: GetParentResourceName() }, "*");

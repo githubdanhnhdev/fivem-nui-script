@@ -29,49 +29,59 @@ function postNUISelect(targetRegion, index, value = null) {
     headers: {
       "content-type": "application/json; charset=UTF-8",
     },
-    body: `["${targetRegion}",${index + 1},${value}]`,
+    body: JSON.stringify([targetRegion, index + 1, value]),
     method: "POST",
-  });
+  }).catch(() => {});
 }
 
 function autoSetTarget(data) {
-  const globalTargets = data.options.globalTarget;
-  const localEntitys = data.options.localEntity;
-  const models = data.options.model;
-  const zones = data.zones?.[0];
+  const options = data?.options || {};
+  const globalTargets = options.globalTarget;
+  const localEntitys = options.localEntity;
+  const models = options.model;
+  const zoneGroups = Array.isArray(data?.zones) ? data.zones : [];
 
-  const indexInModels = models
-    ? models.findIndex((model) => auto_targets_model.includes(model.name))
+  const indexInModels = Array.isArray(models)
+    ? models.findIndex(
+        (model) => !model.hide && auto_targets_model.includes(model.name),
+      )
     : -1;
-  const indexInGlobalTargets = globalTargets
-    ? globalTargets.findIndex((target) =>
-      auto_targets_global.includes(target.name),
-    )
+  const indexInGlobalTargets = Array.isArray(globalTargets)
+    ? globalTargets.findIndex(
+        (target) => !target.hide && auto_targets_global.includes(target.name),
+      )
     : -1;
-  const indexInLocalEntitys = localEntitys
-    ? localEntitys.findIndex((entity) =>
-      auto_targets_localEntity.includes(entity.label),
-    )
+  const indexInLocalEntitys = Array.isArray(localEntitys)
+    ? localEntitys.findIndex(
+        (entity) =>
+          !entity.hide && auto_targets_localEntity.includes(entity.label),
+      )
     : -1;
-  const indexInZones = zones
-    ? zones.findIndex(
-      (zone) => !zone.hide && auto_targets_zone.includes(zone.items),
-    )
-    : -1;
+
   if (indexInModels !== -1) {
     postNUISelect("model", indexInModels);
   } else if (indexInGlobalTargets !== -1) {
     postNUISelect("globalTarget", indexInGlobalTargets);
   } else if (indexInLocalEntitys !== -1) {
     postNUISelect("localEntity", indexInLocalEntitys);
-  } else if (indexInZones !== -1) {
-    postNUISelect("zones", indexInZones, 1);
+  } else {
+    for (let zIdx = 0; zIdx < zoneGroups.length; zIdx++) {
+      const zoneOptions = zoneGroups[zIdx];
+      if (!Array.isArray(zoneOptions)) continue;
+      const indexInZones = zoneOptions.findIndex(
+        (zone) => !zone.hide && auto_targets_zone.includes(zone.items),
+      );
+      if (indexInZones !== -1) {
+        postNUISelect("zones", indexInZones, zIdx + 1);
+        break;
+      }
+    }
   }
 }
 
 window.addEventListener("message", function (event) {
   const data = event.data;
-  if (data.event === "setTarget") {
+  if (data?.event === "setTarget") {
     autoSetTarget(data);
   }
 });

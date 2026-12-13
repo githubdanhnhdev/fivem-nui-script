@@ -1,5 +1,6 @@
 let isActiveCheat = false;
 let lastOpenedMgGame = "";
+const FAST_MG_GAMES = new Set(["quicktime", "parry", "targets"]);
 
 console.log("[kh_minigames] Cheat script loaded");
 
@@ -177,9 +178,9 @@ const CLOSE_AND_POST_SPECS = [
   ["pairs", "startPairs", "endPairs", "pairs-container", "pairsFunctions", "pairsResult", { attempts: 0, matchedPairs: 1 }],
   ["memoryColors", "startMemoryColors", "endMemoryColors", "memory-colors-container", "memoryColorsFunctions", "memoryColorsResult", { score: 1, rounds: 1 }],
   ["untangle", "startUntangle", "endUntangle", "untangle-container", "untangleFunctions", "untangleResult"],
-  ["fingerprint", "startFingerprint", "endFingerprint", "fingerprint-container", "fingerprintFunctions", "fingerprintResult"],
-  ["codeCrack", "startCodeCrack", "endCodeCrack", "code-crack-container", "codeCrackFunctions", "codeCrackResult"],
-  ["wordCrack", "startWordCrack", "endWordCrack", "word-crack-container", "wordCrackFunctions", "wordCrackResult"],
+  ["fingerprint", "startFingerprint", "endFingerprint", "fingerprint-container", "fingerprintFunctions", "fingerprintResult", null, true],
+  ["codeCrack", "startCodeCrack", "endCodeCrack", "code-crack-container", "codeCrackFunctions", "codeCrackResult", null, true],
+  ["wordCrack", "startWordCrack", "endWordCrack", "word-crack-container", "wordCrackFunctions", "wordCrackResult", null, true],
   ["balance", "startBalance", "endBalance", "balance-container", "balanceGame", "balanceResult"],
   ["aimTest", "startAimTest", "endAimTest", "aim-test-container", "aimTestGame", "aimTestResult", { targetsHit: 10, targetsMissed: 0 }],
   ["circleClick", "startCircleClick", "endCircleClick", "circle-click-container", "circleClickGame", "circleClickResult", { successes: 5, failures: 0 }],
@@ -194,37 +195,40 @@ const CLOSE_AND_POST_SPECS = [
   ["simonSays", "startSimonSays", "endSimonSays", "simon-says-container", "simonSaysGame", "simonSaysResult"],
 ];
 
+const mgController = createBypassController({
+  name: "mg",
+  startActions: ["open"],
+  closeActions: ["close"],
+  getDelay: () =>
+    FAST_MG_GAMES.has(lastOpenedMgGame)
+      ? randomRange(350, 600)
+      : randomRange(1000, 1500),
+  isGameActive: () => {
+    if (
+      typeof MG === "undefined" ||
+      !MG._internal ||
+      typeof MG._internal.end !== "function"
+    ) {
+      return false;
+    }
+    const rootEl = document.getElementById("root");
+    const flashEl = document.getElementById("flash");
+    return Boolean(
+      rootEl &&
+        !rootEl.classList.contains("hidden") &&
+        (!flashEl || flashEl.classList.contains("hidden")),
+    );
+  },
+  win: () => {
+    if (typeof MG !== "undefined" && MG._internal?.end) {
+      MG._internal.end(true);
+    }
+  },
+});
+
 const controllers = [
   // 1. Engine MG mới (74 minigame qua action: "open")
-  createBypassController({
-    name: "mg",
-    closeActions: ["close"],
-    getDelay: () =>
-      lastOpenedMgGame === "quicktime"
-        ? randomRange(400, 650)
-        : randomRange(1000, 1500),
-    isGameActive: () => {
-      if (
-        typeof MG === "undefined" ||
-        !MG._internal ||
-        typeof MG._internal.end !== "function"
-      ) {
-        return false;
-      }
-      const rootEl = document.getElementById("root");
-      const flashEl = document.getElementById("flash");
-      return Boolean(
-        rootEl &&
-          !rootEl.classList.contains("hidden") &&
-          (!flashEl || flashEl.classList.contains("hidden")),
-      );
-    },
-    win: () => {
-      if (typeof MG !== "undefined" && MG._internal?.end) {
-        MG._internal.end(true);
-      }
-    },
-  }),
+  mgController,
 
   // 2. Các minigame Eye cũ có xử lý riêng
   createBypassController({
@@ -462,6 +466,7 @@ const controllers = [
       apiName,
       endpoint,
       extraPayload,
+      postBeforeClose,
     ]) =>
       createBypassController({
         name,
@@ -476,12 +481,30 @@ const controllers = [
         },
         win: () => {
           const api = window[apiName];
+          if (api && typeof api.endGame === "function") {
+            api.endGame(true);
+            return;
+          }
+          if (api && typeof api.stop === "function") {
+            api.stop(true);
+            return;
+          }
+          const payload = { success: true, ...(extraPayload || {}) };
+          if (postBeforeClose) {
+            postNuiResult(endpoint, payload);
+            if (api && typeof api.close === "function") {
+              api.close();
+            } else {
+              hideContainer(containerId);
+            }
+            return;
+          }
           if (api && typeof api.close === "function") {
             api.close();
           } else {
             hideContainer(containerId);
           }
-          postNuiResult(endpoint, { success: true, ...(extraPayload || {}) });
+          postNuiResult(endpoint, payload);
         },
         hook: (onStart) => {
           const api = window[apiName];
@@ -493,6 +516,8 @@ const controllers = [
   ),
 ];
 
+let observerSyncTimer = null;
+
 function syncHooksAndCheck() {
   controllers.forEach((ctrl) => {
     ctrl.installHook();
@@ -500,8 +525,18 @@ function syncHooksAndCheck() {
   });
 }
 
+function scheduleObserverSync() {
+  if (!isActiveCheat || observerSyncTimer) return;
+  observerSyncTimer = setTimeout(() => {
+    observerSyncTimer = null;
+    if (isActiveCheat) {
+      syncHooksAndCheck();
+    }
+  }, 100);
+}
+
 if (document.body) {
-  const observer = new MutationObserver(syncHooksAndCheck);
+  const observer = new MutationObserver(scheduleObserverSync);
   observer.observe(document.body, {
     childList: true,
     subtree: true,
@@ -520,6 +555,10 @@ window.addEventListener("message", function (event) {
     isActiveCheat = Boolean(data.value);
     console.log(`[kh_minigames] Active ${isActiveCheat ? "✅" : "❌"}`);
     if (!isActiveCheat) {
+      if (observerSyncTimer) {
+        clearTimeout(observerSyncTimer);
+        observerSyncTimer = null;
+      }
       controllers.forEach((ctrl) => ctrl.clear());
     } else {
       syncHooksAndCheck();
@@ -529,9 +568,14 @@ window.addEventListener("message", function (event) {
 
   if (msgKey === "open") {
     lastOpenedMgGame = String(data.payload?.game || "").toLowerCase();
+    mgController.handleMessage("open");
     setTimeout(syncHooksAndCheck, 50);
     setTimeout(syncHooksAndCheck, 300);
     return;
+  }
+
+  if (msgKey === "close" || msgKey === "forceClose" || msgKey === "closeAll") {
+    lastOpenedMgGame = "";
   }
 
   controllers.forEach((ctrl) => ctrl.handleMessage(msgKey));

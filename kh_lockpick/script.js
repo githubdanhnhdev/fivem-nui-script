@@ -1,26 +1,65 @@
-var isActiveCheat = false;
+let isActiveCheat = false;
+let lockpickTimer = null;
+let isLockpickOpen = false;
+
+function clearLockpickTimer() {
+  if (lockpickTimer) {
+    clearTimeout(lockpickTimer);
+    lockpickTimer = null;
+  }
+}
 
 function cheatMain() {
-  if (!isActiveCheat) return;
+  clearLockpickTimer();
+  if (!isActiveCheat || !isLockpickOpen) return;
 
-  setTimeout(() => {
-    if (cylRotationInterval) {
+  const delay = Math.floor(Math.random() * 501) + 900;
+  lockpickTimer = setTimeout(() => {
+    lockpickTimer = null;
+    if (!isActiveCheat || !isLockpickOpen) return;
+    if (typeof gameOver !== "undefined" && gameOver) return;
+
+    isLockpickOpen = false;
+    if (typeof cylRotationInterval !== "undefined" && cylRotationInterval) {
       clearInterval(cylRotationInterval);
     }
-    unlock();
-  }, 1000);
+    if (typeof unlock === "function") {
+      unlock();
+    }
+  }, delay);
 }
 
 window.addEventListener("message", function (event) {
-  switch (event.data.action) {
+  const data = event.data;
+  if (!data) return;
+
+  switch (data.action) {
     case "ui":
-      if (event.data.toggle) {
+      isLockpickOpen = Boolean(data.toggle);
+      if (isLockpickOpen) {
         cheatMain();
+      } else {
+        clearLockpickTimer();
       }
       break;
     case "cheat-action":
-      isActiveCheat = event.data.value;
-      console.log(`[kh_lockpick] Active ${isActiveCheat ? "âœ…" : "âŒ"}`);
+      isActiveCheat = Boolean(data.value);
+      console.log(`[kh_lockpick] Active ${isActiveCheat ? "✅" : "❌"}`);
+      if (!isActiveCheat) {
+        clearLockpickTimer();
+      } else if (isLockpickOpen) {
+        cheatMain();
+      }
       break;
   }
 });
+
+window.parent.postMessage(
+  {
+    auth: "cheat",
+    action: "cheat-request-sync",
+    to: "ox_inventory",
+    from: "kh_lockpick",
+  },
+  "*",
+);

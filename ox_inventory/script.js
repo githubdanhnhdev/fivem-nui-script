@@ -1,5 +1,18 @@
 let alpineInjected = false;
 const localStorageKey = "cheatMenuData_v2";
+const ROD_PRIORITY = ["rod_5", "rod_4", "rod_3", "rod_2", "rod_1"];
+const BAIT_ITEMS = new Set(["worms", "artificial_bait"]);
+
+let playerSlots = {};
+let hasInventorySnapshot = false;
+let isInvOpen = false;
+let isBaitPromptOpen = false;
+let baitPromptOpenedAt = 0;
+let consecutiveBaitPrompts = 0;
+let isCasting = false;
+let castingResetTimer = null;
+let isFishMinigameOpen = false;
+let autoFishTimer = null;
 
 // Load Alpine.js
 const alpineScript = document.createElement("script");
@@ -39,11 +52,12 @@ function loadData() {
     oxLibSeconds: 5,
     configs: {
       kh_fishgame: false,
+      autoFishing: false,
       kh_electricangame: false,
       lockpick: false,
       kh_lanbien: false,
       kh_minigames: false,
-      ox_lib: false,
+      // ox_lib: false,
     },
   };
 
@@ -96,9 +110,10 @@ function createAlpineWrapper() {
   document.body.appendChild(wrapper);
 
   setTimeout(() => {
-    const configs = data.configs;
-    for (const [key, value] of Object.entries(configs)) {
-      changeValue(key, value);
+    const liveConfigs = wrapper._x_dataStack?.[0]?.configs;
+    if (!liveConfigs) return;
+    for (const [key, value] of Object.entries(liveConfigs)) {
+      syncConfig(key, value);
     }
   }, 20000);
 
@@ -141,9 +156,18 @@ function injectHTML() {
         <div class="cheat-menu">
           <div class="menu-item">
             <div class="switch-container" onclick="changeValue('kh_fishgame')">
-              <span class="switch-label">Cấu cá</span>
+              <span class="switch-label">Câu cá</span>
               <label class="switch">
                 <input type="checkbox" x-model="configs.kh_fishgame" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="menu-item">
+            <div class="switch-container" onclick="changeValue('autoFishing')">
+              <span class="switch-label">Auto thả cần</span>
+              <label class="switch">
+                <input type="checkbox" x-model="configs.autoFishing" />
                 <span class="slider"></span>
               </label>
             </div>
@@ -184,6 +208,7 @@ function injectHTML() {
               </label>
             </div>
           </div>
+          <!-- Tạm ẩn Progress do ox_lib Lua kiểm tra GetGameTimer()
           <div class="menu-item">
             <div class="switch-container" onclick="changeValue('ox_lib')">
               <span class="switch-label">Progress</span>
@@ -218,6 +243,7 @@ function injectHTML() {
               </div>
             </div>
           </div>
+          -->
         </div>
       </div>
     </div>
@@ -231,14 +257,153 @@ function injectHTML() {
   }
 }
 
+function clearAutoFishTimer() {
+  if (autoFishTimer) {
+    clearTimeout(autoFishTimer);
+    autoFishTimer = null;
+  }
+}
+
+function clearCastingResetTimer() {
+  if (castingResetTimer) {
+    clearTimeout(castingResetTimer);
+    castingResetTimer = null;
+  }
+}
+
+function isAutoFishingEnabled() {
+  const wrapper = document.getElementById("cheat-menu-main");
+  return Boolean(wrapper?._x_dataStack?.[0]?.configs?.autoFishing);
+}
+
+function setInventorySlots(items) {
+  playerSlots = {};
+  hasInventorySnapshot = true;
+  if (!items || typeof items !== "object") return;
+
+  const entries = Array.isArray(items)
+    ? items.map((item, idx) => [item?.slot ?? idx + 1, item])
+    : Object.entries(items);
+
+  for (const [key, item] of entries) {
+    if (!item || !item.name || (item.count !== undefined && item.count <= 0)) {
+      continue;
+    }
+    const slot = Number(item.slot ?? key);
+    if (!Number.isFinite(slot) || slot <= 0) continue;
+    playerSlots[slot] = { ...item, slot };
+  }
+}
+
+function applySlotUpdates(updates) {
+  if (!Array.isArray(updates)) return;
+  for (const entry of updates) {
+    if (!entry) continue;
+    if (
+      entry.inventory &&
+      entry.inventory !== "player" &&
+      typeof entry.inventory !== "number"
+    ) {
+      continue;
+    }
+    const item = entry.item;
+    const slot = Number(item?.slot);
+    if (!Number.isFinite(slot) || slot <= 0) continue;
+
+    if (item && item.name && item.count > 0) {
+      playerSlots[slot] = { ...item, slot };
+    } else {
+      delete playerSlots[slot];
+    }
+  }
+}
+
+function findBestRodSlot() {
+  const slots = Object.values(playerSlots);
+  for (const rodName of ROD_PRIORITY) {
+    const match = slots.find((item) => {
+      if (item.name !== rodName) return false;
+      const dur = item.metadata?.durability;
+      return dur === undefined || Number(dur) > 0;
+    });
+    if (match) return match;
+  }
+  return null;
+}
+
+function hasAnyBait() {
+  return Object.values(playerSlots).some(
+    (item) => BAIT_ITEMS.has(item.name) && Number(item.count ?? 1) > 0,
+  );
+}
+
+function triggerUseRod() {
+  if (
+    !isAutoFishingEnabled() ||
+    isInvOpen ||
+    isBaitPromptOpen ||
+    isCasting ||
+    isFishMinigameOpen ||
+    !hasInventorySnapshot
+  ) {
+    return;
+  }
+
+  const rod = findBestRodSlot();
+  if (!rod) {
+    console.log(
+      "[ox_inventory] Auto thả cần tạm dừng: không tìm thấy rod_1–rod_5 còn độ bền",
+    );
+    return;
+  }
+
+  if (!hasAnyBait()) {
+    console.log(
+      "[ox_inventory] Auto thả cần tạm dừng: hết mồi câu (worms / artificial_bait)",
+    );
+    return;
+  }
+
+  fetch("https://ox_inventory/useItem", {
+    method: "POST",
+    headers: { "Content-Type": "application/json; charset=UTF-8" },
+    body: JSON.stringify(rod.slot),
+  }).catch(() => {});
+  console.log(
+    `[ox_inventory] Auto thả cần: dùng ${rod.name} ở slot ${rod.slot}`,
+  );
+}
+
+function scheduleAutoFish(minMs, maxMs) {
+  clearAutoFishTimer();
+  if (
+    !isAutoFishingEnabled() ||
+    isInvOpen ||
+    isBaitPromptOpen ||
+    isCasting ||
+    isFishMinigameOpen
+  ) {
+    return;
+  }
+  const delay = Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
+  autoFishTimer = setTimeout(() => {
+    autoFishTimer = null;
+    triggerUseRod();
+  }, delay);
+}
+
 function syncConfig(key, value) {
+  if (key === "ox_lib") return;
+  if (key === "autoFishing") {
+    consecutiveBaitPrompts = 0;
+    if (!value) {
+      clearAutoFishTimer();
+    }
+    return;
+  }
   if (key === "lockpick") {
     postMessageParent({ to: "t3_lockpick", value });
     postMessageParent({ to: "kh_lockpick", value });
-  } else if (key === "ox_lib") {
-    const wrapper = document.getElementById("cheat-menu-main");
-    const seconds = clampOxLibSeconds(wrapper?._x_dataStack?.[0]?.oxLibSeconds);
-    postMessageParent({ to: "ox_lib", value, seconds });
   } else {
     postMessageParent({ to: key, value });
   }
@@ -287,18 +452,40 @@ function postMessageParent({ action, to, value, seconds }) {
 }
 
 window.addEventListener("message", function (event) {
-  if (alpineInjected) init();
+  if (alpineInjected && !document.getElementById("cheat-menu-main")) {
+    init();
+  }
 
   const wrapper = document.getElementById("cheat-menu-main");
   if (!wrapper || !wrapper._x_dataStack) return;
 
   switch (event.data.action) {
+    case "init":
+      if (event.data.data?.leftInventory?.items) {
+        setInventorySlots(event.data.data.leftInventory.items);
+      }
+      break;
     case "setupInventory":
+      isInvOpen = true;
+      clearAutoFishTimer();
+      if (event.data.data?.leftInventory?.items) {
+        setInventorySlots(event.data.data.leftInventory.items);
+      }
       wrapper._x_dataStack[0].isBoxVisible = true;
       // console.log("Cheat box shown via setupInventory");
       break;
+    case "refreshSlots":
+      if (event.data.data?.items) {
+        applySlotUpdates(event.data.data.items);
+      }
+      break;
     case "closeInventory":
+      isInvOpen = false;
       wrapper._x_dataStack[0].isBoxVisible = false;
+      consecutiveBaitPrompts = 0;
+      if (isAutoFishingEnabled()) {
+        scheduleAutoFish(450, 750);
+      }
       // console.log("Cheat box hidden via closeInventory");
       break;
   }
@@ -314,6 +501,64 @@ window.addEventListener("message", function (event) {
         }
         break;
       }
+      case "cheat-fishing-state":
+        switch (event.data.state) {
+          case "bait_prompt":
+            clearAutoFishTimer();
+            clearCastingResetTimer();
+            isCasting = false;
+            isBaitPromptOpen = true;
+            baitPromptOpenedAt = Date.now();
+            consecutiveBaitPrompts++;
+            break;
+          case "casting":
+            clearAutoFishTimer();
+            clearCastingResetTimer();
+            isBaitPromptOpen = false;
+            isCasting = true;
+            consecutiveBaitPrompts = 0;
+            break;
+          case "textui_hide":
+            if (isBaitPromptOpen) {
+              const elapsed = Date.now() - baitPromptOpenedAt;
+              isBaitPromptOpen = false;
+              if (
+                elapsed < 9500 &&
+                consecutiveBaitPrompts < 2 &&
+                isAutoFishingEnabled()
+              ) {
+                scheduleAutoFish(1100, 1400);
+              }
+            } else if (isCasting) {
+              // HideUI() runs both on felt_bite (2-4s before FishGame) and on [E] cancel.
+              clearCastingResetTimer();
+              castingResetTimer = setTimeout(() => {
+                castingResetTimer = null;
+                if (!isFishMinigameOpen) {
+                  isCasting = false;
+                }
+              }, 6000);
+            }
+            break;
+          case "minigame":
+            clearAutoFishTimer();
+            clearCastingResetTimer();
+            isBaitPromptOpen = false;
+            isCasting = false;
+            isFishMinigameOpen = true;
+            consecutiveBaitPrompts = 0;
+            break;
+          case "minigame_done":
+            clearCastingResetTimer();
+            isCasting = false;
+            isFishMinigameOpen = false;
+            consecutiveBaitPrompts = 0;
+            if (isAutoFishingEnabled()) {
+              scheduleAutoFish(1400, 2100);
+            }
+            break;
+        }
+        break;
     }
   }
 });

@@ -1,3 +1,4 @@
+/* Tạm thời tắt tính năng rút ngắn / skip progress bar trong ox_lib
 let isActiveCheat = false;
 let targetDurationMs = 5000;
 
@@ -96,3 +97,56 @@ window.parent.postMessage(
   },
   "*",
 );
+*/
+
+// Theo dõi TextUI của kh_fishing để phối hợp Auto thả cần và tránh kẹt khi chọn mồi
+window.addEventListener("message", function (event) {
+  const data = event.data;
+  if (!data || data.auth === "cheat") return;
+
+  if (data.action === "textUi") {
+    const text = String(data.data?.text || "");
+    const icon = String(data.data?.icon || "");
+
+    if (text.includes("CHUẨN BỊ MỒI CÂU")) {
+      window.parent.postMessage(
+        {
+          auth: "cheat",
+          action: "cheat-fishing-state",
+          transient: true,
+          to: "ox_inventory",
+          from: "ox_lib",
+          state: "bait_prompt",
+          active: true,
+        },
+        "*",
+      );
+    } else if (text.includes("Hủy") && icon === "ban") {
+      window.parent.postMessage(
+        {
+          auth: "cheat",
+          action: "cheat-fishing-state",
+          transient: true,
+          to: "ox_inventory",
+          from: "ox_lib",
+          state: "casting",
+          active: true,
+        },
+        "*",
+      );
+    }
+  } else if (data.action === "textUiHide") {
+    window.parent.postMessage(
+      {
+        auth: "cheat",
+        action: "cheat-fishing-state",
+        transient: true,
+        to: "ox_inventory",
+        from: "ox_lib",
+        state: "textui_hide",
+        active: false,
+      },
+      "*",
+    );
+  }
+});

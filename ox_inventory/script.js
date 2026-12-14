@@ -13,6 +13,9 @@ let isCasting = false;
 let castingResetTimer = null;
 let isFishMinigameOpen = false;
 let autoFishTimer = null;
+let shopPriceNextUpdateAt = 0;
+let shopPriceLastUpdatedAt = 0;
+let shopCountdownTimer = null;
 
 // Load Alpine.js
 const alpineScript = document.createElement("script");
@@ -57,6 +60,7 @@ function loadData() {
       lockpick: false,
       kh_lanbien: false,
       kh_minigames: false,
+      shopPriceNotify: true,
       // ox_lib: false,
     },
   };
@@ -102,6 +106,8 @@ function createAlpineWrapper() {
   data.isBoxVisible = false;
   data.selectedCategory = "";
   data.filterBalo = false;
+  data.shopCountdownText = "Chờ tín hiệu...";
+  data.shopLastUpdateText = "";
 
   const wrapper = document.createElement("div");
   wrapper.setAttribute("x-data", JSON.stringify(data));
@@ -134,6 +140,11 @@ function initializeAlpine() {
           syncConfig(key, val);
         }
       }
+      postMessageParent({
+        action: "cheat-shop-price-request",
+        to: "root",
+        transient: true,
+      });
     }
   } else {
     // If Alpine.js not loaded yet, wait and try again
@@ -202,6 +213,26 @@ function injectHTML() {
               </label>
             </div>
           </div>
+          <div class="menu-item">
+            <div class="switch-container" onclick="changeValue('shopPriceNotify')">
+              <span class="switch-label">Báo đổi giá</span>
+              <label class="switch">
+                <input type="checkbox" x-model="configs.shopPriceNotify" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="shop-timer-card">
+            <div class="shop-timer-row">
+              <span class="shop-timer-label">Đổi giá shop</span>
+              <span class="shop-timer-value" x-text="shopCountdownText"></span>
+            </div>
+            <div
+              class="shop-timer-sub"
+              x-show="shopLastUpdateText"
+              x-text="shopLastUpdateText"
+            ></div>
+          </div>
           <!-- Tạm ẩn Progress do ox_lib Lua kiểm tra GetGameTimer()
           <div class="menu-item">
             <div class="switch-container" onclick="changeValue('ox_lib')">
@@ -263,6 +294,53 @@ function clearCastingResetTimer() {
     clearTimeout(castingResetTimer);
     castingResetTimer = null;
   }
+}
+
+function formatDurationMMSS(totalSeconds) {
+  const sec = Math.max(0, Math.floor(totalSeconds));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function formatClockTime(ts) {
+  const d = new Date(ts);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
+}
+
+function refreshShopCountdownUI() {
+  const wrapper = document.getElementById("cheat-menu-main");
+  const data = wrapper?._x_dataStack?.[0];
+  if (!data) return;
+
+  if (!shopPriceNextUpdateAt) {
+    data.shopCountdownText = "Chờ tín hiệu...";
+    data.shopLastUpdateText = "";
+    return;
+  }
+
+  const remainingSec = Math.ceil((shopPriceNextUpdateAt - Date.now()) / 1000);
+  data.shopCountdownText =
+    remainingSec > 0 ? formatDurationMMSS(remainingSec) : "Sắp cập nhật...";
+  data.shopLastUpdateText = shopPriceLastUpdatedAt
+    ? `Lần trước: ${formatClockTime(shopPriceLastUpdatedAt)}`
+    : "";
+}
+
+function stopShopCountdownTimer() {
+  if (shopCountdownTimer) {
+    clearInterval(shopCountdownTimer);
+    shopCountdownTimer = null;
+  }
+}
+
+function startShopCountdownTimer() {
+  stopShopCountdownTimer();
+  refreshShopCountdownUI();
+  shopCountdownTimer = setInterval(refreshShopCountdownUI, 1000);
 }
 
 function isAutoFishingEnabled() {
@@ -388,6 +466,15 @@ function scheduleAutoFish(minMs, maxMs) {
 
 function syncConfig(key, value) {
   if (key === "ox_lib") return;
+  if (key === "shopPriceNotify") {
+    postMessageParent({
+      action: "cheat-shop-notify-config",
+      to: "root",
+      transient: true,
+      value: Boolean(value),
+    });
+    return;
+  }
   if (key === "autoFishing") {
     consecutiveBaitPrompts = 0;
     if (!value) {
@@ -453,6 +540,16 @@ function toggleCheatMenu() {
 
   data.isBoxVisible = true;
   data.isMenuVisible = !data.isMenuVisible;
+  if (data.isMenuVisible) {
+    postMessageParent({
+      action: "cheat-shop-price-request",
+      to: "root",
+      transient: true,
+    });
+    startShopCountdownTimer();
+  } else {
+    stopShopCountdownTimer();
+  }
 }
 
 window.addEventListener("keydown", function (event) {
@@ -494,6 +591,12 @@ window.addEventListener("message", function (event) {
       }
       wrapper._x_dataStack[0].isMenuVisible = false;
       wrapper._x_dataStack[0].isBoxVisible = true;
+      stopShopCountdownTimer();
+      postMessageParent({
+        action: "cheat-shop-price-request",
+        to: "root",
+        transient: true,
+      });
       // console.log("Cheat box shown via setupInventory");
       break;
     case "refreshSlots":
@@ -503,6 +606,7 @@ window.addEventListener("message", function (event) {
       break;
     case "closeInventory":
       isInvOpen = false;
+      stopShopCountdownTimer();
       wrapper._x_dataStack[0].isMenuVisible = false;
       wrapper._x_dataStack[0].isBoxVisible = false;
       saveData(wrapper._x_dataStack[0]);
@@ -520,6 +624,15 @@ window.addEventListener("message", function (event) {
         break;
       case "cheat-toggle-menu":
         toggleCheatMenu();
+        break;
+      case "cheat-shop-price-sync":
+        if (typeof event.data.nextUpdateAt === "number") {
+          shopPriceNextUpdateAt = event.data.nextUpdateAt;
+        }
+        if (typeof event.data.lastUpdatedAt === "number") {
+          shopPriceLastUpdatedAt = event.data.lastUpdatedAt;
+        }
+        refreshShopCountdownUI();
         break;
       case "cheat-request-sync": {
         const configs = wrapper._x_dataStack[0].configs;

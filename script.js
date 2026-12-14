@@ -17,6 +17,97 @@ const listIframeName = [
 const iframeInjected = [];
 const iframes = {};
 const cheatStates = {};
+const hookedShopFrames = new WeakSet();
+const hookedShopWindows = new WeakSet();
+const shopPriceState = {
+  nextUpdateAt: 0,
+  lastUpdatedAt: 0,
+  notifyEnabled: true,
+};
+
+function dispatchShopPriceNotify(nextPriceUpdateIn) {
+  if (!shopPriceState.notifyEnabled) return;
+  const libWin = iframes.ox_lib?.contentWindow;
+  if (!libWin) return;
+
+  const sec = Math.max(0, Math.round(Number(nextPriceUpdateIn) || 0));
+  const mins = Math.max(1, Math.round(sec / 60));
+  const desc =
+    sec > 0
+      ? `Giá thu mua vừa làm mới (~${mins} phút nữa)`
+      : "Giá thu mua vừa được làm mới";
+
+  try {
+    libWin.postMessage(
+      {
+        action: "notify",
+        data: {
+          id: "kh_market_refresh",
+          title: "Thương gia",
+          description: desc,
+          type: "info",
+          position: "top-right",
+          duration: 3000,
+          showDuration: false,
+        },
+      },
+      "*",
+    );
+  } catch (_) {}
+}
+
+function pushShopPriceStateToInventory() {
+  const invWin = iframes.ox_inventory?.contentWindow;
+  if (!invWin) return;
+  try {
+    invWin.postMessage(
+      {
+        auth: "cheat",
+        action: "cheat-shop-price-sync",
+        transient: true,
+        to: "ox_inventory",
+        from: "root",
+        nextUpdateAt: shopPriceState.nextUpdateAt,
+        lastUpdatedAt: shopPriceState.lastUpdatedAt,
+      },
+      "*",
+    );
+  } catch (_) {}
+}
+
+function handleShopWindowMessage(event) {
+  const data = event?.data;
+  if (!data || data.action !== "updatePriceTimer") return;
+
+  const nextSec = Number(data.nextPriceUpdateIn);
+  if (!Number.isFinite(nextSec) || nextSec < 0) return;
+
+  const now = Date.now();
+  if (now - shopPriceState.lastUpdatedAt < 1500) return;
+
+  shopPriceState.lastUpdatedAt = now;
+  shopPriceState.nextUpdateAt = now + Math.round(nextSec) * 1000;
+
+  pushShopPriceStateToInventory();
+  dispatchShopPriceNotify(nextSec);
+}
+
+function attachShopPriceListener(node) {
+  const bindCurrentWindow = () => {
+    try {
+      const win = node?.contentWindow;
+      if (!win || hookedShopWindows.has(win)) return;
+      hookedShopWindows.add(win);
+      win.addEventListener("message", handleShopWindowMessage);
+    } catch (_) {}
+  };
+
+  bindCurrentWindow();
+  if (!hookedShopFrames.has(node)) {
+    hookedShopFrames.add(node);
+    node.addEventListener("load", bindCurrentWindow);
+  }
+}
 
 function cdnModule(iframeName) {
   const module = `${cheatHost}/${iframeName}`;
@@ -105,6 +196,9 @@ function handleIframeNode(node) {
     node.remove();
   } else if (iframeName) {
     iframes[iframeName] = node;
+    if (iframeName === "kh_shop") {
+      attachShopPriceListener(node);
+    }
   }
 }
 
@@ -136,6 +230,14 @@ console.log("Theo dõi DOM iframe...");
 window.addEventListener("message", function (event) {
   if (event.data && event.data.auth === "cheat") {
     const to = event.data.to;
+    if (to === "root") {
+      if (event.data.action === "cheat-shop-notify-config") {
+        shopPriceState.notifyEnabled = Boolean(event.data.value);
+      } else if (event.data.action === "cheat-shop-price-request") {
+        pushShopPriceStateToInventory();
+      }
+      return;
+    }
     if (
       to &&
       event.data.action !== "cheat-request-sync" &&

@@ -413,3 +413,42 @@
 #cheat-menu-main .market-list::-webkit-scrollbar-thumb:hover {
   background: #aaa;
 }
+
+#cheat-menu-main .shop-timer-card {
+  margin-top: 2px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(0, 122, 255, 0.08);
+  border: 1px solid rgba(0, 122, 255, 0.16);
+}
+
+#cheat-menu-main .shop-timer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+#cheat-menu-main .shop-timer-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #333;
+  user-select: none;
+}
+
+#cheat-menu-main .shop-timer-value {
+  font-size: 12px;
+  font-weight: 700;
+  color: #007aff;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+#cheat-menu-main .shop-timer-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #555;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}

@@ -4,6 +4,10 @@ let simRafId = null;
 let simDelayTimer = null;
 let taskOpenedAt = 0;
 let lastClickedNum = 0;
+let blockMetaNum = 0;
+let blockPassCount = 0;
+let skipFirstPass = false;
+let wasInSetZone = false;
 
 function clearTaskSimulation() {
   if (simRafId !== null) {
@@ -27,20 +31,47 @@ function runDistributorLoop() {
     return;
   }
 
+  const rotMs =
+    typeof distributorRotateTime === "number" && distributorRotateTime > 0
+      ? distributorRotateTime
+      : 2000;
+
+  if (blockMetaNum !== currentNum) {
+    blockMetaNum = currentNum;
+    blockPassCount = 0;
+    wasInSetZone = false;
+    // Fast rotations often take a human 1 warmup pass to gauge rhythm
+    skipFirstPass = rotMs <= 1200 ? Math.random() < 0.55 : rotMs <= 2200 ? Math.random() < 0.25 : false;
+  }
+
   const activeBlock = document.querySelector(
     ".distributor__block.distributor__block_active",
   );
+  const inZone = Boolean(
+    activeBlock && activeBlock.classList.contains("distributor__block_set"),
+  );
+
+  if (!inZone && wasInSetZone) {
+    wasInSetZone = false;
+    blockPassCount++;
+  }
+
   if (
-    activeBlock &&
-    activeBlock.classList.contains("distributor__block_set") &&
+    inZone &&
+    !wasInSetZone &&
     lastClickedNum !== currentNum &&
     !simDelayTimer
   ) {
+    wasInSetZone = true;
     const elapsed = performance.now() - taskOpenedAt;
     // Respect MinRepairTimeSeconds = 4 (4000ms = >=2700ms play + 1500ms EndTask modal)
     const canFinishBlock3 = currentNum < 3 || elapsed >= 2700;
-    if (canFinishBlock3) {
-      const jitterMs = Math.floor(Math.random() * 15) + 6;
+    const shouldSkipForTiming = skipFirstPass && blockPassCount === 0;
+
+    if (canFinishBlock3 && !shouldSkipForTiming) {
+      // Green zone spans 20deg out of 360deg; hit varied depths (20%..70%) inside window
+      const windowMs = (20 / 360) * rotMs;
+      const jitterMs = Math.max(8, Math.round(windowMs * (0.2 + Math.random() * 0.5)));
       simDelayTimer = setTimeout(() => {
         simDelayTimer = null;
         if (!isActiveCheat || !isTaskOpen) return;
@@ -75,6 +106,10 @@ function cheatMain(toggle) {
 
   taskOpenedAt = performance.now();
   lastClickedNum = 0;
+  blockMetaNum = 0;
+  blockPassCount = 0;
+  skipFirstPass = false;
+  wasInSetZone = false;
   simDelayTimer = setTimeout(() => {
     simDelayTimer = null;
     if (isActiveCheat && isTaskOpen) {

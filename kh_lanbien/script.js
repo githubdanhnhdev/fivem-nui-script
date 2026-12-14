@@ -76,7 +76,7 @@ function readDomBallPos(startedAt, ballDuration) {
 
 function getArrowDirectionsFromDom() {
   const nodes = document.querySelectorAll("#audition-arrows .audition-arrow");
-  const dirs = [];
+  const items = [];
   for (const el of nodes) {
     let dir = null;
     for (const candidate of ["up", "down", "left", "right"]) {
@@ -86,12 +86,24 @@ function getArrowDirectionsFromDom() {
       }
     }
     if (!dir) continue;
-    if (el.classList.contains("red")) {
+    const isRed = el.classList.contains("red");
+    if (isRed) {
       dir = OPPOSITE_DIR[dir];
     }
-    dirs.push(dir);
+    items.push({ dir, isRed });
   }
-  return dirs;
+  return items;
+}
+
+function pickHumanTargetPct() {
+  if (Math.random() < 0.8) {
+    // 80% PERFECT (68..72)
+    return 68.4 + Math.random() * 3.2;
+  }
+  // 20% GREAT (65..68 or 72..75)
+  return Math.random() < 0.5
+    ? 65.8 + Math.random() * 2.0
+    : 72.2 + Math.random() * 2.2;
 }
 
 function waitAndPressSpace(startedAt, ballDuration, targetPct) {
@@ -102,7 +114,7 @@ function waitAndPressSpace(startedAt, ballDuration, targetPct) {
 
     const pos = readDomBallPos(startedAt, ballDuration);
     if (pos >= targetPct) {
-      tapKey({ key: " ", code: "Space", keyCode: 32 }, 40);
+      tapKey({ key: " ", code: "Space", keyCode: 32 }, randomInt(34, 62));
       return;
     }
     simRafId = requestAnimationFrame(step);
@@ -117,35 +129,38 @@ function scheduleAuditionSimulation(config) {
   const speed = Number(config?.speed) || 1.0;
   const ballDuration = 100 / (0.03 * speed);
   const startedAt = performance.now();
-  const targetPct = 68.6 + Math.random() * 2.6;
+  const targetPct = pickHumanTargetPct();
 
   // Allow 1 frame for startAuditionGame() to build #audition-arrows in DOM
   const initTimer = setTimeout(() => {
     simTimers = simTimers.filter((t) => t !== initTimer);
     if (!isActiveCheat) return;
 
-    const dirs = getArrowDirectionsFromDom();
-    if (!dirs.length) return;
+    const items = getArrowDirectionsFromDom();
+    if (!items.length) return;
 
-    const reactMs = Math.min(Math.floor(ballDuration * 0.14), randomInt(180, 310));
+    const reactMs = Math.min(Math.floor(ballDuration * 0.16), randomInt(210, 360));
     const maxInputEndMs = Math.floor(ballDuration * 0.56);
-    const availableMs = Math.max(dirs.length * 45, maxInputEndMs - reactMs);
-    const avgGap = availableMs / dirs.length;
+    const availableMs = Math.max(items.length * 45, maxInputEndMs - reactMs);
+    const avgGap = availableMs / items.length;
 
     let cursorMs = reactMs;
-    dirs.forEach((dir, idx) => {
-      const gapMin = Math.max(40, Math.floor(avgGap * 0.65));
-      const gapMax = Math.max(gapMin + 10, Math.min(185, Math.floor(avgGap * 0.98)));
-      const pressAt = idx === 0 ? cursorMs : cursorMs + randomInt(gapMin, gapMax);
-      cursorMs = Math.min(pressAt, maxInputEndMs - (dirs.length - 1 - idx) * 40);
+    items.forEach((item, idx) => {
+      const gapMin = Math.max(45, Math.floor(avgGap * 0.6));
+      const gapMax = Math.max(gapMin + 12, Math.min(205, Math.floor(avgGap * 0.96)));
+      const redHesitation = item.isRed && avgGap > 110 ? randomInt(25, 65) : 0;
+      const pressAt = idx === 0
+        ? cursorMs + redHesitation
+        : cursorMs + randomInt(gapMin, gapMax) + redHesitation;
+      cursorMs = Math.min(pressAt, maxInputEndMs - (items.length - 1 - idx) * 42);
 
       const t = setTimeout(() => {
         simTimers = simTimers.filter((id) => id !== t);
         if (!isActiveCheat) return;
-        const spec = DIR_KEYS[dir];
-        if (spec) tapKey(spec, 30);
+        const spec = DIR_KEYS[item.dir];
+        if (spec) tapKey(spec, randomInt(28, 56));
 
-        if (idx === dirs.length - 1) {
+        if (idx === items.length - 1) {
           waitAndPressSpace(startedAt, ballDuration, targetPct);
         }
       }, cursorMs);

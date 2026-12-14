@@ -166,17 +166,19 @@ function dispatchKey(type, specOrName, target = document) {
   target.dispatchEvent(ev);
 }
 
-function tapKey(ctx, specOrName, holdMs = 38) {
+function tapKey(ctx, specOrName, holdMs = 45) {
   const spec = typeof specOrName === "string" ? getKeySpec(specOrName) : specOrName;
+  const jitterHold = Math.max(24, holdMs + randomRange(-6, 20));
   dispatchKey("keydown", spec);
-  ctx.setTimeout(() => dispatchKey("keyup", spec), holdMs);
+  ctx.setTimeout(() => dispatchKey("keyup", spec), jitterHold);
 }
 
-function tapExactChar(ctx, ch, holdMs = 34) {
+function tapExactChar(ctx, ch, holdMs = 42) {
   const kc = ch.toUpperCase().charCodeAt(0);
   const spec = { key: ch, code: ch === " " ? "Space" : "Key" + ch.toUpperCase(), keyCode: kc };
+  const jitterHold = Math.max(24, holdMs + randomRange(-5, 18));
   dispatchKey("keydown", spec);
-  ctx.setTimeout(() => dispatchKey("keyup", spec), holdMs);
+  ctx.setTimeout(() => dispatchKey("keyup", spec), jitterHold);
 }
 
 function holdKey(ctx, name, shouldHold) {
@@ -194,8 +196,18 @@ function holdKey(ctx, name, shouldHold) {
 function clickElement(el) {
   if (!el) return;
   const rect = el.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
+  const jitterX = (Math.random() - 0.5) * Math.min(10, rect.width * 0.28);
+  const jitterY = (Math.random() - 0.5) * Math.min(8, rect.height * 0.26);
+  const cx = rect.left + rect.width / 2 + jitterX;
+  const cy = rect.top + rect.height / 2 + jitterY;
+  el.dispatchEvent(
+    new MouseEvent("mousemove", {
+      clientX: cx,
+      clientY: cy,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
   el.dispatchEvent(
     new MouseEvent("click", {
       clientX: cx,
@@ -214,7 +226,10 @@ function canvasToClient(canvas, x, y) {
   };
 }
 
+const canvasCursorMemory = new WeakMap();
+
 function dispatchCanvasMouse(canvas, type, x, y, target = canvas) {
+  canvasCursorMemory.set(canvas, { x, y });
   const pt = canvasToClient(canvas, x, y);
   target.dispatchEvent(
     new MouseEvent(type, {
@@ -227,34 +242,82 @@ function dispatchCanvasMouse(canvas, type, x, y, target = canvas) {
   );
 }
 
-function clickCanvas(canvas, x, y, includeDown = false) {
+function clickCanvas(canvas, x, y, includeDown = false, jitterPx = 2.0) {
+  const jx = x + (Math.random() * 2 - 1) * jitterPx;
+  const jy = y + (Math.random() * 2 - 1) * jitterPx;
+  dispatchCanvasMouse(canvas, "mousemove", jx, jy);
   if (includeDown) {
-    dispatchCanvasMouse(canvas, "mousedown", x, y);
-    dispatchCanvasMouse(canvas, "mouseup", x, y, window);
+    dispatchCanvasMouse(canvas, "mousedown", jx, jy);
+    dispatchCanvasMouse(canvas, "mouseup", jx, jy, window);
   }
-  dispatchCanvasMouse(canvas, "click", x, y);
+  dispatchCanvasMouse(canvas, "click", jx, jy);
+}
+
+function glideClickCanvas(ctx, canvas, x, y, durationMs = 110, jitterPx = 2.0, onDone) {
+  const prev = canvasCursorMemory.get(canvas) || {
+    x: (canvas.width || 400) / 2 + randomRange(-40, 40),
+    y: (canvas.height || 300) / 2 + randomRange(-30, 30),
+  };
+  const jx = x + (Math.random() * 2 - 1) * jitterPx;
+  const jy = y + (Math.random() * 2 - 1) * jitterPx;
+  const dist = Math.hypot(jx - prev.x, jy - prev.y);
+  const steps = Math.max(3, Math.min(9, Math.round(dist / 35)));
+  const arcSign = Math.random() < 0.5 ? -1 : 1;
+  const arcMag = Math.min(18, dist * 0.08) * arcSign;
+  const dx = jx - prev.x, dy = jy - prev.y;
+  const nx = dist > 1 ? -dy / dist : 0, ny = dist > 1 ? dx / dist : 0;
+  let step = 0;
+
+  function tick() {
+    if (!ctx.isAlive() || !canvas.isConnected) return;
+    step++;
+    const rawT = Math.min(1, step / steps);
+    const t = rawT * rawT * (3 - 2 * rawT);
+    const arc = Math.sin(Math.PI * rawT) * arcMag;
+    const curX = prev.x + dx * t + nx * arc;
+    const curY = prev.y + dy * t + ny * arc;
+    dispatchCanvasMouse(canvas, "mousemove", curX, curY);
+    if (step < steps) {
+      ctx.setTimeout(tick, Math.max(12, Math.round(durationMs / steps)));
+    } else {
+      clickCanvas(canvas, jx, jy, false, 0);
+      if (onDone) onDone();
+    }
+  }
+  ctx.setTimeout(tick, Math.max(12, Math.round(durationMs / steps)));
 }
 
 function dragCanvas(ctx, canvas, x1, y1, x2, y2, durationMs, onDone) {
-  dispatchCanvasMouse(canvas, "mousedown", x1, y1);
-  const steps = Math.max(4, Math.round(durationMs / 22));
+  const sx = x1 + (Math.random() * 2 - 1) * 1.5;
+  const sy = y1 + (Math.random() * 2 - 1) * 1.5;
+  const ex = x2 + (Math.random() * 2 - 1) * 1.8;
+  const ey = y2 + (Math.random() * 2 - 1) * 1.8;
+  dispatchCanvasMouse(canvas, "mousemove", sx, sy);
+  dispatchCanvasMouse(canvas, "mousedown", sx, sy);
+  const steps = Math.max(5, Math.round(durationMs / 20));
+  const dist = Math.hypot(ex - sx, ey - sy);
+  const arcMag = Math.min(20, dist * 0.07) * (Math.random() < 0.5 ? -1 : 1);
+  const dx = ex - sx, dy = ey - sy;
+  const nx = dist > 1 ? -dy / dist : 0, ny = dist > 1 ? dx / dist : 0;
   let step = 0;
 
   function tick() {
     step++;
-    const t = Math.min(1, step / steps);
-    const curX = x1 + (x2 - x1) * t;
-    const curY = y1 + (y2 - y1) * t;
+    const rawT = Math.min(1, step / steps);
+    const t = rawT * rawT * (3 - 2 * rawT);
+    const arc = Math.sin(Math.PI * rawT) * arcMag;
+    const curX = sx + dx * t + nx * arc;
+    const curY = sy + dy * t + ny * arc;
     dispatchCanvasMouse(canvas, "mousemove", curX, curY);
     if (t < 1) {
-      ctx.setTimeout(tick, Math.round(durationMs / steps));
+      ctx.setTimeout(tick, Math.max(12, Math.round(durationMs / steps)));
     } else {
-      dispatchCanvasMouse(canvas, "mouseup", x2, y2, window);
-      dispatchCanvasMouse(canvas, "mouseup", x2, y2, canvas);
+      dispatchCanvasMouse(canvas, "mouseup", ex, ey, window);
+      dispatchCanvasMouse(canvas, "mouseup", ex, ey, canvas);
       if (onDone) onDone();
     }
   }
-  ctx.setTimeout(tick, Math.round(durationMs / steps));
+  ctx.setTimeout(tick, Math.max(12, Math.round(durationMs / steps)));
 }
 
 // ── Color Normalization & Canvas Draw-Call Spy ────────────────────────────
@@ -787,6 +850,7 @@ const EYE_BOTS = {
     isActive: () => isContainerVisible("hack-container"),
     run(ctx) {
       let cooldownUntil = 0;
+      let hitOffsetRatio = 0.25 + Math.random() * 0.45;
       ctx.rafLoop((now) => {
         if (!isContainerVisible("hack-container")) return false;
         if (now < cooldownUntil) return;
@@ -798,8 +862,10 @@ const EYE_BOTS = {
         const zRect = zone.getBoundingClientRect();
         if (zRect.width <= 0 || bRect.width <= 0) return;
         const bCx = bRect.left + bRect.width / 2;
-        if (bCx >= zRect.left + 4 && bCx <= zRect.right - 4) {
+        const hitX = zRect.left + zRect.width * hitOffsetRatio;
+        if (bCx >= zRect.left + 4 && bCx <= zRect.right - 4 && Math.abs(bCx - hitX) <= Math.max(14, zRect.width * 0.28)) {
           cooldownUntil = now + 260;
+          hitOffsetRatio = 0.22 + Math.random() * 0.52;
           clickElement(btn);
         }
       });
@@ -892,9 +958,10 @@ const EYE_BOTS = {
             const sq = document.querySelector(`#memory-container .memory-square[data-index="${seq[i]}"]`);
             i++;
             if (sq) clickElement(sq);
-            ctx.setTimeout(next, randomRange(140, 240));
+            const pause = i > 3 && Math.random() < 0.25 ? randomRange(90, 170) : 0;
+            ctx.setTimeout(next, randomRange(175, 285) + pause);
           };
-          ctx.setTimeout(next, randomRange(260, 400));
+          ctx.setTimeout(next, randomRange(320, 490));
         }
       }, 60);
     },
@@ -1117,10 +1184,11 @@ const EYE_BOTS = {
             }
           }
           clickElement(clicks[i++]);
-          ctx.setTimeout(next, randomRange(130, 220));
+          const scanPause = i % 4 === 0 ? randomRange(110, 210) : 0;
+          ctx.setTimeout(next, randomRange(145, 255) + scanPause);
         };
         next();
-      }, randomRange(320, 480));
+      }, randomRange(480, 760));
     },
   },
 
@@ -1379,13 +1447,13 @@ const EYE_BOTS = {
               tapKey(ctx, "Enter", 35);
               submittedCount++;
               // CodeCrack waits 1000ms after wrong attempt before clearing input
-              ctx.setTimeout(() => { busy = false; }, 1150);
-            }, randomRange(150, 260));
+              ctx.setTimeout(() => { busy = false; }, randomRange(1250, 1550));
+            }, randomRange(170, 310));
             return;
           }
-          tapKey(ctx, String(guessArr[idx]), 30);
+          tapKey(ctx, String(guessArr[idx]), 32);
           idx++;
-          ctx.setTimeout(typeNext, randomRange(110, 190));
+          ctx.setTimeout(typeNext, randomRange(120, 225));
         };
         typeNext();
       };
@@ -1428,14 +1496,23 @@ const EYE_BOTS = {
 
         let nextGuess;
         if (submittedCount === 0) {
-          nextGuess = Array.from({ length: digitsLen }, (_, i) => (i + 1) % 10);
+          const openers = [
+            [1, 2, 3, 4],
+            [0, 4, 7, 2],
+            [2, 5, 8, 1],
+            [1, 3, 5, 7],
+            [3, 6, 9, 0],
+          ];
+          const chosen = openers[Math.floor(Math.random() * openers.length)];
+          nextGuess = Array.from({ length: digitsLen }, (_, i) => chosen[i % chosen.length]);
         } else if (candidates.length > 0) {
-          nextGuess = candidates[Math.floor(Math.random() * Math.min(candidates.length, 5))];
+          nextGuess = candidates[Math.floor(Math.random() * Math.min(candidates.length, 6))];
         } else {
           nextGuess = Array.from({ length: digitsLen }, () => randomRange(0, 9));
         }
 
-        typeAndSubmit(nextGuess);
+        busy = true;
+        ctx.setTimeout(() => typeAndSubmit(nextGuess), submittedCount === 0 ? randomRange(320, 520) : randomRange(360, 620));
       }, 150);
     },
   },
@@ -1457,13 +1534,13 @@ const EYE_BOTS = {
             ctx.setTimeout(() => {
               tapKey(ctx, "Enter", 35);
               submittedCount++;
-              ctx.setTimeout(() => { busy = false; }, 1150);
-            }, randomRange(150, 260));
+              ctx.setTimeout(() => { busy = false; }, randomRange(1280, 1600));
+            }, randomRange(160, 300));
             return;
           }
-          tapKey(ctx, word[idx], 30);
+          tapKey(ctx, word[idx], 32);
           idx++;
-          ctx.setTimeout(typeNext, randomRange(100, 180));
+          ctx.setTimeout(typeNext, randomRange(110, 215));
         };
         typeNext();
       };
@@ -1496,10 +1573,12 @@ const EYE_BOTS = {
           });
         }
 
-        const pick = submittedCount === 0 && candidates.includes("SLATE")
-          ? "SLATE"
-          : (candidates[0] || "CRANE");
-        typeWord(pick);
+        const openers = ["SLATE", "CRANE", "TRACE", "AUDIO", "STARE", "ARISE", "LEAST"].filter((w) => candidates.includes(w));
+        const pick = submittedCount === 0 && openers.length
+          ? openers[Math.floor(Math.random() * openers.length)]
+          : (candidates[Math.floor(Math.random() * Math.min(candidates.length, 3))] || "CRANE");
+        busy = true;
+        ctx.setTimeout(() => typeWord(pick), submittedCount === 0 ? randomRange(320, 560) : randomRange(420, 740));
       }, 150);
     },
   },
@@ -1544,7 +1623,7 @@ const EYE_BOTS = {
         seen.add(target);
         ctx.setTimeout(() => {
           if (target.isConnected) clickElement(target);
-        }, randomRange(210, 360));
+        }, randomRange(245, 430));
       }, 35);
     },
   },
@@ -1901,13 +1980,21 @@ function solveMgKeypad(ctx) {
 
     let pick;
     if (tries === 0) {
-      pick = Array.from({ length: len }, (_, i) => i + 1);
+      const openers = [
+        [1, 2, 3, 4],
+        [0, 3, 6, 9],
+        [2, 5, 8, 1],
+        [1, 4, 7, 2],
+      ];
+      const chosen = openers[Math.floor(Math.random() * openers.length)];
+      pick = Array.from({ length: len }, (_, i) => chosen[i % chosen.length]);
     } else if (candidates.length > 0) {
-      pick = candidates[Math.floor(Math.random() * Math.min(candidates.length, 4))];
+      pick = candidates[Math.floor(Math.random() * Math.min(candidates.length, 5))];
     } else {
       pick = Array.from({ length: len }, () => randomRange(0, 9));
     }
-    clickDigitSequence(pick);
+    busy = true;
+    ctx.setTimeout(() => clickDigitSequence(pick), tries === 0 ? randomRange(320, 520) : randomRange(360, 620));
   }, 120);
 }
 
@@ -1984,14 +2071,22 @@ const MG_BOTS = {
         if (sameColor(item.strokeStyle, theme.danger, 35)) continue;
         if (!sameColor(item.strokeStyle, theme.accent, 45)) continue;
 
-        clickCooldownUntil = now + randomRange(230, 370);
+        const reactDelay = randomRange(150, 260);
+        const glideDur = randomRange(95, 165);
+        clickCooldownUntil = now + reactDelay + glideDur + randomRange(65, 140);
         const x = op.x, y = op.y;
         const t = ctx.setTimeout(() => {
-          const i = pendingClicks.indexOf(t);
-          if (i !== -1) pendingClicks.splice(i, 1);
           const curCvs = getBoardCanvas();
-          if (curCvs) clickCanvas(curCvs, x, y);
-        }, randomRange(160, 270));
+          if (!curCvs) {
+            const i = pendingClicks.indexOf(t);
+            if (i !== -1) pendingClicks.splice(i, 1);
+            return;
+          }
+          glideClickCanvas(ctx, curCvs, x, y, glideDur, Math.min(3.5, op.r * 0.28), () => {
+            const i = pendingClicks.indexOf(t);
+            if (i !== -1) pendingClicks.splice(i, 1);
+          });
+        }, reactDelay);
         pendingClicks.push(t);
         break;
       }
@@ -2056,7 +2151,7 @@ const MG_BOTS = {
       }
       if (!firedForCurrentGreen) {
         firedForCurrentGreen = true;
-        ctx.setTimeout(() => tapKey(ctx, "Space", 35), randomRange(155, 230));
+        ctx.setTimeout(() => tapKey(ctx, "Space", 42), randomRange(185, 285));
       }
     });
   },
@@ -2132,6 +2227,7 @@ const MG_BOTS = {
   cooking(ctx) {
     const theme = getThemeColors();
     let cooldownUntil = 0;
+    let targetRatio = 0.22 + Math.random() * 0.54;
     ctx.rafLoop((now) => {
       const cvs = getBoardCanvas();
       if (!cvs || now < cooldownUntil) return;
@@ -2140,9 +2236,11 @@ const MG_BOTS = {
       const bar = frame.find((i) => i.kind === "stroke" && i.path.length === 2 && sameColor(i.strokeStyle, theme.white, 30));
       if (!zone || !bar) return;
       const pos = bar.path[0].x;
-      if (pos >= zone.x + 5 && pos <= zone.x + zone.w - 5) {
+      const aimX = zone.x + zone.w * targetRatio;
+      if (pos >= zone.x + 5 && pos <= zone.x + zone.w - 5 && Math.abs(pos - aimX) <= Math.max(14, zone.w * 0.28)) {
         cooldownUntil = now + 220;
-        tapKey(ctx, "Space", 35);
+        targetRatio = 0.22 + Math.random() * 0.54;
+        tapKey(ctx, "Space", 40);
       }
     });
   },
@@ -2181,20 +2279,28 @@ const MG_BOTS = {
         (i) => i.kind === "fill" && i.path[0]?.op === "A" && i.path[0].r >= 8 && sameColor(i.fillStyle, theme.accent, 40),
       );
       if (!crack) return;
-      cooldownUntil = now + randomRange(260, 400);
+      cooldownUntil = now + randomRange(280, 440);
       const p = crack.path[0];
       ctx.setTimeout(() => {
         const curCvs = getBoardCanvas();
-        if (curCvs) clickCanvas(curCvs, p.x, p.y);
-      }, randomRange(140, 240));
+        if (curCvs) glideClickCanvas(ctx, curCvs, p.x, p.y, randomRange(85, 145), 2.5);
+      }, randomRange(130, 230));
     });
   },
 
   fishing(ctx) {
     const theme = getThemeColors();
-    ctx.rafLoop(() => {
+    let nextToggleAt = 0;
+    let biasY = 0;
+    let nextBiasAt = 0;
+    ctx.rafLoop((now) => {
       const cvs = getBoardCanvas();
       if (!cvs) return;
+      if (now >= nextBiasAt) {
+        biasY = (Math.random() * 2 - 1) * 7;
+        nextBiasAt = now + randomRange(420, 820);
+      }
+      if (now < nextToggleAt) return;
       const frame = getLatestCanvasFrame(cvs);
       const fish = frame.find(
         (i) => i.kind === "fill" && i.path[0]?.op === "A" && Math.abs(i.path[0].r - 9) <= 2 && sameColor(i.fillStyle, theme.white, 30),
@@ -2204,9 +2310,14 @@ const MG_BOTS = {
       );
       if (!fish || !zone) return;
       const fishY = fish.path[0].y;
-      const zoneCenter = zone.y + zone.h / 2;
-      if (fishY < zoneCenter - 6) holdKey(ctx, "Space", true);
-      else if (fishY > zoneCenter + 6) holdKey(ctx, "Space", false);
+      const zoneCenter = zone.y + zone.h / 2 + biasY;
+      if (fishY < zoneCenter - 9) {
+        holdKey(ctx, "Space", true);
+        nextToggleAt = now + randomRange(65, 115);
+      } else if (fishY > zoneCenter + 9) {
+        holdKey(ctx, "Space", false);
+        nextToggleAt = now + randomRange(65, 115);
+      }
     });
   },
 
@@ -2327,52 +2438,64 @@ const MG_BOTS = {
       if (pts.length < 2) return;
 
       dispatchCanvasMouse(cvs, "mousedown", pts[0].x, pts[0].y);
-      let seg = 0, x = pts[0].x;
+      let seg = 0, x = pts[0].x, wobble = 0;
       const step = () => {
         if (!ctx.isAlive() || !getBoardCanvas()) return;
-        x += 2.0;
+        x += 1.6 + Math.random() * 0.9;
+        wobble += 0.35;
         while (seg < pts.length - 2 && x > pts[seg + 1].x) seg++;
         const a = pts[seg], b = pts[Math.min(pts.length - 1, seg + 1)];
         const denom = b.x - a.x || 1;
         const t = Math.max(0, Math.min(1, (x - a.x) / denom));
-        const y = a.y + (b.y - a.y) * t;
+        const y = a.y + (b.y - a.y) * t + Math.sin(wobble) * 1.6 + (Math.random() - 0.5) * 1.1;
         dispatchCanvasMouse(cvs, "mousemove", x, y);
         if (x < pts[pts.length - 1].x + 2) {
-          ctx.setTimeout(step, 16);
+          ctx.setTimeout(step, randomRange(14, 21));
         } else {
           dispatchCanvasMouse(cvs, "mouseup", x, y, window);
         }
       };
       ctx.setTimeout(step, 20);
-    }, randomRange(260, 400));
+    }, randomRange(320, 490));
   },
 
   lockpick(ctx) {
     const theme = getThemeColors();
-    let ang = 0;
+    let ang = Math.random() * Math.PI * 2;
     let clicked = false;
+    let pendingClick = false;
     ctx.rafLoop(() => {
       const cvs = getBoardCanvas();
-      if (!cvs || clicked) return;
+      if (!cvs || clicked || pendingClick) return;
       const frame = getLatestCanvasFrame(cvs);
       const hotText = frame.find((i) => i.kind === "text" && i.text.includes("NHẤP NGAY"));
       const cx = cvs.width / 2, cy = cvs.height / 2;
       if (hotText) {
-        clicked = true;
-        clickCanvas(cvs, cx + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
-        ctx.setTimeout(() => { clicked = false; }, 160);
+        pendingClick = true;
+        ctx.setTimeout(() => {
+          pendingClick = false;
+          clicked = true;
+          const curCvs = getBoardCanvas();
+          if (curCvs) clickCanvas(curCvs, cx + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
+          ctx.setTimeout(() => { clicked = false; }, randomRange(150, 220));
+        }, randomRange(25, 65));
         return;
       }
       const closePick = frame.find(
         (i) => i.kind === "stroke" && i.path.length === 2 && sameColor(i.strokeStyle, theme.success, 40),
       );
       if (closePick) {
-        clicked = true;
-        clickCanvas(cvs, cx + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
-        ctx.setTimeout(() => { clicked = false; }, 160);
+        pendingClick = true;
+        ctx.setTimeout(() => {
+          pendingClick = false;
+          clicked = true;
+          const curCvs = getBoardCanvas();
+          if (curCvs) clickCanvas(curCvs, cx + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
+          ctx.setTimeout(() => { clicked = false; }, randomRange(150, 220));
+        }, randomRange(20, 55));
         return;
       }
-      ang = (ang + 0.05) % (Math.PI * 2);
+      ang = (ang + 0.042 + Math.random() * 0.018) % (Math.PI * 2);
       dispatchCanvasMouse(cvs, "mousemove", cx + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
     });
   },
@@ -2505,13 +2628,18 @@ const MG_BOTS = {
   },
 
   steadydose(ctx) {
-    ctx.rafLoop(() => {
+    let curY = null;
+    ctx.rafLoop((now) => {
       const cvs = getBoardCanvas();
       if (!cvs) return;
       const frame = getLatestCanvasFrame(cvs);
       const zone = frame.find((i) => i.kind === "strokeRect" && i.w === 60 && i.h >= 24);
       if (!zone) return;
-      dispatchCanvasMouse(cvs, "mousemove", cvs.width / 2, zone.y + zone.h / 2);
+      const wobble = Math.sin(now * 0.007) * Math.min(5, zone.h * 0.18) + (Math.random() - 0.5) * 2.2;
+      const goalY = zone.y + zone.h / 2 + wobble;
+      curY = curY === null ? goalY : curY + (goalY - curY) * 0.28;
+      const curX = cvs.width / 2 + Math.sin(now * 0.004) * 6;
+      dispatchCanvasMouse(cvs, "mousemove", curX, curY);
     });
   },
 
@@ -2680,11 +2808,13 @@ const MG_BOTS = {
         const curCvs = getBoardCanvas();
         if (!curCvs) return;
         const pt = clicks[idx++];
-        clickCanvas(curCvs, pt.x, pt.y);
-        ctx.setTimeout(runNext, randomRange(110, 195));
+        glideClickCanvas(ctx, curCvs, pt.x, pt.y, randomRange(70, 125), 2.5, () => {
+          const pause = idx % 4 === 0 ? randomRange(90, 175) : 0;
+          ctx.setTimeout(runNext, randomRange(115, 210) + pause);
+        });
       };
       runNext();
-    }, randomRange(260, 420));
+    }, randomRange(450, 720));
   },
 
   breachmatrix(ctx) {
@@ -2736,10 +2866,11 @@ const MG_BOTS = {
         const [r, c] = solution[idx++];
         const btn = document.querySelectorAll("#board #mx button")[r * N + c];
         if (btn) clickElement(btn);
-        ctx.setTimeout(step, randomRange(200, 320));
+        const pause = idx % 2 === 0 ? randomRange(90, 170) : 0;
+        ctx.setTimeout(step, randomRange(260, 430) + pause);
       };
       step();
-    }, randomRange(280, 440));
+    }, randomRange(480, 780));
   },
 
   daemonrun(ctx) {
@@ -3069,12 +3200,9 @@ const MG_BOTS = {
         if (!match) return;
         const pt = centerOfPath(match.path);
         clickedSet.push(pt);
-        cooldownUntil = now + randomRange(240, 380);
-        dispatchCanvasMouse(cvs, "mousemove", pt.x, pt.y);
-        ctx.setTimeout(() => {
-          const curCvs = getBoardCanvas();
-          if (curCvs) clickCanvas(curCvs, pt.x, pt.y);
-        }, 90);
+        const glideDur = randomRange(90, 160);
+        cooldownUntil = now + glideDur + randomRange(160, 260);
+        glideClickCanvas(ctx, cvs, pt.x, pt.y, glideDur, 2.5);
       }
     });
   },
@@ -3200,11 +3328,13 @@ const MG_BOTS = {
         const curCvs = getBoardCanvas();
         if (!curCvs) return;
         const pt = clicks[idx++];
-        clickCanvas(curCvs, pt.x, pt.y);
-        ctx.setTimeout(next, randomRange(145, 240));
+        glideClickCanvas(ctx, curCvs, pt.x, pt.y, randomRange(75, 130), 3.0, () => {
+          const think = idx % 4 === 0 ? randomRange(90, 190) : 0;
+          ctx.setTimeout(next, randomRange(130, 230) + think);
+        });
       };
       next();
-    }, randomRange(260, 420));
+    }, randomRange(460, 760));
   },
 
   slidepuzzle(ctx) {
@@ -3294,11 +3424,12 @@ const MG_BOTS = {
         if (!curCvs) return;
         const tileIdx = path[idx++];
         const r = Math.floor(tileIdx / n), c = tileIdx % n;
-        clickCanvas(curCvs, bx + (c + 0.5) * cell, by + (r + 0.5) * cell);
-        ctx.setTimeout(nextMove, randomRange(105, 175));
+        clickCanvas(curCvs, bx + (c + 0.5) * cell, by + (r + 0.5) * cell, false, 4.0);
+        const burstPause = idx % 5 === 0 ? randomRange(110, 210) : 0;
+        ctx.setTimeout(nextMove, randomRange(125, 210) + burstPause);
       };
       nextMove();
-    }, randomRange(260, 400));
+    }, randomRange(480, 760));
   },
 
   harvest(ctx) {
@@ -3323,15 +3454,28 @@ const MG_BOTS = {
 
   drilling(ctx) {
     const theme = getThemeColors();
-    ctx.rafLoop(() => {
+    let nextToggleAt = 0;
+    let biasRatio = 0.5;
+    let nextBiasAt = 0;
+    ctx.rafLoop((now) => {
       const cvs = getBoardCanvas();
       if (!cvs) return;
+      if (now >= nextBiasAt) {
+        biasRatio = 0.43 + Math.random() * 0.14;
+        nextBiasAt = now + randomRange(450, 850);
+      }
+      if (now < nextToggleAt) return;
       const frame = getLatestCanvasFrame(cvs);
       const band = frame.find((i) => i.kind === "strokeRect" && Math.abs(i.w - 50) <= 4 && i.h > 20);
       const bar = frame.find((i) => i.kind === "fillRect" && i.w >= 58 && i.h <= 6 && sameColor(i.fillStyle, theme.white, 30));
       if (!band || !bar) return;
-      if (bar.y > band.y + band.h * 0.6) holdKey(ctx, "Space", true);
-      else if (bar.y < band.y + band.h * 0.4) holdKey(ctx, "Space", false);
+      if (bar.y > band.y + band.h * (biasRatio + 0.12)) {
+        holdKey(ctx, "Space", true);
+        nextToggleAt = now + randomRange(65, 115);
+      } else if (bar.y < band.y + band.h * (biasRatio - 0.12)) {
+        holdKey(ctx, "Space", false);
+        nextToggleAt = now + randomRange(65, 115);
+      }
     });
   },
 
@@ -3383,8 +3527,9 @@ const MG_BOTS = {
   diving(ctx) {
     const theme = getThemeColors();
     let refilling = false;
+    let curX = null, curY = null;
 
-    ctx.rafLoop(() => {
+    ctx.rafLoop((now) => {
       const cvs = getBoardCanvas();
       if (!cvs) return;
       const frame = getLatestCanvasFrame(cvs);
@@ -3392,23 +3537,27 @@ const MG_BOTS = {
       const diver = frame.find((i) => i.kind === "fill" && i.path[0]?.op === "A" && i.path[0].r === 9 && sameColor(i.fillStyle, theme.accent, 40));
       const loot = frame.filter((i) => i.kind === "fillRect" && i.w === 14 && i.h === 14);
       if (!diver) return;
+      if (curX === null) { curX = diver.path[0].x; curY = diver.path[0].y; }
 
       const airRatio = airBar ? airBar.w / (cvs.width - 24) : 1;
       if (airRatio < 0.42) refilling = true;
       else if (airRatio > 0.9) refilling = false;
 
-      if (refilling) {
-        dispatchCanvasMouse(cvs, "mousemove", diver.path[0].x, 34);
-        return;
+      let tx = diver.path[0].x, ty = 34;
+      if (!refilling) {
+        if (!loot.length) return;
+        let nearest = loot[0], bestD = Infinity;
+        for (const it of loot) {
+          const d = Math.hypot((it.x + 7) - diver.path[0].x, (it.y + 7) - diver.path[0].y);
+          if (d < bestD) { bestD = d; nearest = it; }
+        }
+        tx = nearest.x + 7;
+        ty = nearest.y + 7;
       }
 
-      if (!loot.length) return;
-      let nearest = loot[0], bestD = Infinity;
-      for (const it of loot) {
-        const d = Math.hypot((it.x + 7) - diver.path[0].x, (it.y + 7) - diver.path[0].y);
-        if (d < bestD) { bestD = d; nearest = it; }
-      }
-      dispatchCanvasMouse(cvs, "mousemove", nearest.x + 7, nearest.y + 7);
+      curX += (tx - curX) * 0.24 + Math.sin(now * 0.008) * 1.2;
+      curY += (ty - curY) * 0.24 + Math.cos(now * 0.009) * 1.2;
+      dispatchCanvasMouse(cvs, "mousemove", curX, curY);
     });
   },
 
@@ -3462,8 +3611,10 @@ const MG_BOTS = {
   pickpocket(ctx) {
     const theme = getThemeColors();
     let coolingHeat = false;
+    let reactDelayUntil = 0;
+    let wasDanger = false;
 
-    ctx.rafLoop(() => {
+    ctx.rafLoop((now) => {
       const cvs = getBoardCanvas();
       if (!cvs) return;
       const frame = getLatestCanvasFrame(cvs);
@@ -3472,11 +3623,22 @@ const MG_BOTS = {
       const heatBar = bars.find((b) => b.h === 8);
       const heatRatio = heatBar ? heatBar.w / (cvs.width - 80) : 0;
 
-      if (heatRatio >= 0.72) coolingHeat = true;
-      else if (heatRatio <= 0.25) coolingHeat = false;
+      if (heatRatio >= 0.68 + Math.random() * 0.08) coolingHeat = true;
+      else if (heatRatio <= 0.22 + Math.random() * 0.08) coolingHeat = false;
 
       const eyeDanger = eye && (sameColor(eye.fillStyle, theme.danger, 40) || eye.path[0].ry > 4.2);
-      holdKey(ctx, "Space", !eyeDanger && !coolingHeat);
+      const shouldStop = Boolean(eyeDanger || coolingHeat);
+      if (shouldStop !== wasDanger) {
+        wasDanger = shouldStop;
+        if (!shouldStop) {
+          reactDelayUntil = now + randomRange(110, 210);
+        }
+      }
+      if (shouldStop) {
+        holdKey(ctx, "Space", false);
+      } else if (now >= reactDelayUntil) {
+        holdKey(ctx, "Space", true);
+      }
     });
   },
 
@@ -3638,6 +3800,7 @@ const MG_BOTS = {
   lugnuts(ctx) {
     const theme = getThemeColors();
     let cooldownUntil = 0;
+    let targetRatio = 0.24 + Math.random() * 0.5;
     ctx.rafLoop((now) => {
       const cvs = getBoardCanvas();
       if (!cvs || now < cooldownUntil) return;
@@ -3646,9 +3809,11 @@ const MG_BOTS = {
       const needle = frame.find((i) => i.kind === "fillRect" && i.w === 4 && i.h === 18);
       if (!band || !needle) return;
       const nx = needle.x + 2;
-      if (nx >= band.x + 3 && nx <= band.x + band.w - 3 && sameColor(needle.fillStyle, theme.success, 40)) {
+      const aimX = band.x + band.w * targetRatio;
+      if (nx >= band.x + 3 && nx <= band.x + band.w - 3 && Math.abs(nx - aimX) <= Math.max(12, band.w * 0.28) && sameColor(needle.fillStyle, theme.success, 40)) {
         cooldownUntil = now + 220;
-        tapKey(ctx, "Space", 32);
+        targetRatio = 0.24 + Math.random() * 0.5;
+        tapKey(ctx, "Space", 38);
       }
     });
   },
@@ -3661,16 +3826,18 @@ const MG_BOTS = {
     ctx.setTimeout(() => {
       const cvs = getBoardCanvas();
       if (!cvs) return;
-      // 5 serpentine horizontal sweeps cover 14x10 cells evenly with brush radius=2 without dripping
-      const yRows = [44, 84, 124, 164, 202];
-      let x = 55, rowIdx = 0, dir = 1;
+      const baseRows = [44, 84, 124, 164, 202].map((y) => y + randomRange(-5, 5));
+      const yRows = Math.random() < 0.35 ? baseRows.slice().reverse() : baseRows;
+      let dir = Math.random() < 0.5 ? 1 : -1;
+      let x = dir > 0 ? randomRange(52, 68) : randomRange(352, 368);
+      let rowIdx = 0;
       dispatchCanvasMouse(cvs, "mousemove", x, yRows[0]);
       dispatchCanvasMouse(cvs, "mousedown", x, yRows[0]);
 
-      ctx.rafLoop(() => {
+      ctx.rafLoop((now) => {
         const curCvs = getBoardCanvas();
         if (!curCvs || rowIdx >= yRows.length) return false;
-        x += dir * 16;
+        x += dir * (12 + Math.random() * 6);
         if ((dir > 0 && x >= 365) || (dir < 0 && x <= 55)) {
           rowIdx++;
           dir *= -1;
@@ -3678,9 +3845,10 @@ const MG_BOTS = {
             rowIdx = 0; // second light pass if <88%
           }
         }
-        dispatchCanvasMouse(curCvs, "mousemove", Math.max(52, Math.min(368, x)), yRows[rowIdx]);
+        const waveY = yRows[rowIdx] + Math.sin(now * 0.015) * 4;
+        dispatchCanvasMouse(curCvs, "mousemove", Math.max(52, Math.min(368, x)), waveY);
       });
-    }, randomRange(220, 340));
+    }, randomRange(260, 420));
   },
 
   crane(ctx) {
@@ -3868,6 +4036,7 @@ const MG_BOTS = {
   vaultdrill(ctx) {
     const theme = getThemeColors();
     let cooldownUntil = 0;
+    let targetRatio = 0.24 + Math.random() * 0.5;
     ctx.rafLoop((now) => {
       const cvs = getBoardCanvas();
       if (!cvs || now < cooldownUntil) return;
@@ -3876,9 +4045,11 @@ const MG_BOTS = {
       const needle = frame.find((i) => i.kind === "fillRect" && i.w === 3 && i.h === 20 && sameColor(i.fillStyle, theme.white, 30));
       if (!zone || !needle) return;
       const nx = needle.x + 1.5;
-      if (nx >= zone.x + 3 && nx <= zone.x + zone.w - 3) {
+      const aimX = zone.x + zone.w * targetRatio;
+      if (nx >= zone.x + 3 && nx <= zone.x + zone.w - 3 && Math.abs(nx - aimX) <= Math.max(12, zone.w * 0.28)) {
         cooldownUntil = now + 260;
-        tapKey(ctx, "Space", 32);
+        targetRatio = 0.24 + Math.random() * 0.5;
+        tapKey(ctx, "Space", 38);
       }
     });
   },
@@ -4159,17 +4330,28 @@ const MG_BOTS = {
 
   breathalyzer(ctx) {
     const theme = getThemeColors();
-    ctx.rafLoop(() => {
+    let nextToggleAt = 0;
+    let biasRatio = 0.49;
+    let nextBiasAt = 0;
+    ctx.rafLoop((now) => {
       const cvs = getBoardCanvas();
       if (!cvs) return;
+      if (now >= nextBiasAt) {
+        biasRatio = 0.43 + Math.random() * 0.12;
+        nextBiasAt = now + randomRange(400, 800);
+      }
+      if (now < nextToggleAt) return;
       const frame = getLatestCanvasFrame(cvs);
       const band = frame.find((i) => i.kind === "strokeRect" && i.w === 54 && i.h >= 20);
       const needle = frame.find((i) => i.kind === "fillRect" && i.w === 62 && i.h === 6);
       if (!band || !needle) return;
       const ny = needle.y + 3;
-      if (ny > band.y + band.h * 0.56) holdKey(ctx, "Space", true);
-      else if (ny < band.y + band.h * 0.42 || !sameColor(needle.fillStyle, theme.success, 40) && ny < band.y) {
+      if (ny > band.y + band.h * (biasRatio + 0.08)) {
+        holdKey(ctx, "Space", true);
+        nextToggleAt = now + randomRange(65, 110);
+      } else if (ny < band.y + band.h * (biasRatio - 0.08) || !sameColor(needle.fillStyle, theme.success, 40) && ny < band.y) {
         holdKey(ctx, "Space", false);
+        nextToggleAt = now + randomRange(65, 110);
       }
     });
   },

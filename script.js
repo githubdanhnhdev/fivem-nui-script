@@ -152,3 +152,30 @@ window.addEventListener("message", function (event) {
     }
   }
 });
+
+window.addEventListener("keydown", function (event) {
+  if (
+    event.repeat ||
+    !event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.metaKey
+  ) {
+    return;
+  }
+  if (event.code === "Comma" || event.key === ",") {
+    const invWin = iframes.ox_inventory?.contentWindow;
+    if (!invWin) return;
+    event.preventDefault();
+    invWin.postMessage(
+      {
+        auth: "cheat",
+        action: "cheat-toggle-menu",
+        transient: true,
+        to: "ox_inventory",
+        from: "root",
+      },
+      "*",
+    );
+  }
+});

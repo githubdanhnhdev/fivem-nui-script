@@ -1,9 +1,35 @@
 let isActiveCheat = false;
 let cheatTimers = [];
+let simRafId = null;
+let holdingTension = false;
+
+function dispatchDocKey(type, key, code, keyCode) {
+  const ev = new KeyboardEvent(type, {
+    key,
+    code,
+    keyCode,
+    which: keyCode,
+    bubbles: true,
+    cancelable: true,
+  });
+  if (ev.keyCode !== keyCode) {
+    Object.defineProperty(ev, "keyCode", { get: () => keyCode });
+    Object.defineProperty(ev, "which", { get: () => keyCode });
+  }
+  document.dispatchEvent(ev);
+}
 
 function clearCheatTimers() {
   while (cheatTimers.length > 0) {
     clearTimeout(cheatTimers.pop());
+  }
+  if (simRafId !== null) {
+    cancelAnimationFrame(simRafId);
+    simRafId = null;
+  }
+  if (holdingTension) {
+    holdingTension = false;
+    dispatchDocKey("keyup", "d", "KeyD", 68);
   }
 }
 
@@ -15,62 +41,118 @@ function isLockActive() {
   );
 }
 
+function scheduleTimer(fn, ms) {
+  const id = setTimeout(() => {
+    cheatTimers = cheatTimers.filter((t) => t !== id);
+    fn();
+  }, ms);
+  cheatTimers.push(id);
+}
+
+function moveHookTo(clientX, clientY) {
+  if (typeof lockContainer === "undefined" || !lockContainer) return;
+  lockContainer.dispatchEvent(
+    new MouseEvent("mousemove", {
+      clientX,
+      clientY,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+}
+
 function cheatMain() {
   clearCheatTimers();
   if (!isActiveCheat) return;
 
-  const delay = Math.floor(Math.random() * 501) + 700;
-  cheatTimers.push(
-    setTimeout(() => {
-      if (!isActiveCheat || !isLockActive()) return;
-      cheatUnlock();
-    }, delay),
-  );
-}
+  const startDelay = Math.floor(Math.random() * 180) + 220;
+  scheduleTimer(() => {
+    if (!isActiveCheat || !isLockActive()) return;
+    if (typeof correctOrder === "undefined" || !Array.isArray(correctOrder) || !correctOrder.length) {
+      return;
+    }
 
-function cheatUnlock() {
-  if (!isActiveCheat || !isLockActive()) return;
+    const rect = lockContainer.getBoundingClientRect();
+    const safeY = rect.top + rect.height * 0.72 + (typeof end !== "undefined" && end ? end.offsetHeight : 30) + 18.5;
+    let curX = rect.left + rect.width * 0.15;
+    let curY = safeY;
+    moveHookTo(curX, curY);
 
-  try {
-    new Audio("sounds/unlock.mp3").play().catch(() => {});
-  } catch (_) {}
+    holdingTension = true;
+    dispatchDocKey("keydown", "d", "KeyD", 68);
 
-  if (typeof wrench !== "undefined" && wrench) {
-    wrench.classList.remove("shake-small");
-  }
+    let pinIdx = 0;
+    let stage = "moveX"; // moveX -> liftY -> dropY
+    let pauseUntil = performance.now() + 90;
 
-  cheatTimers.push(
-    setTimeout(() => {
-      if (!isActiveCheat || !isLockActive()) return;
-      if (typeof wrench !== "undefined" && wrench) {
-        wrench.classList.add("rotate");
+    function tick(now) {
+      simRafId = null;
+      if (!isActiveCheat || !isLockActive()) {
+        clearCheatTimers();
+        return;
       }
 
-      cheatTimers.push(
-        setTimeout(() => {
-          if (!isActiveCheat || !isLockActive()) {
-            if (typeof wrench !== "undefined" && wrench) {
-              wrench.classList.remove("rotate");
-            }
+      if (now < pauseUntil) {
+        simRafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (typeof currentPin !== "undefined" && currentPin >= correctOrder.length) {
+        // Wait for native 1300ms unlock animation + container hide without releasing 'd' early
+        simRafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      const targetId = correctOrder[pinIdx];
+      const pinEl = targetId ? document.getElementById(targetId) : null;
+      if (!pinEl) return;
+
+      if (stage === "moveX") {
+        const endRect = end.getBoundingClientRect();
+        const pinRect = pinEl.getBoundingClientRect();
+        const endCx = endRect.left + endRect.width / 2;
+        const pinCx = pinRect.left + pinRect.width / 2;
+        const dx = pinCx - endCx;
+
+        if (Math.abs(dx) <= 2.5) {
+          stage = "liftY";
+          pauseUntil = now + Math.floor(Math.random() * 60) + 45;
+        } else {
+          curX += Math.sign(dx) * Math.min(Math.abs(dx), Math.max(3, Math.abs(dx) * 0.28));
+          moveHookTo(curX, safeY);
+          curY = safeY;
+        }
+      } else if (stage === "liftY") {
+        if (pinEl.classList.contains("correct")) {
+          stage = "dropY";
+          pauseUntil = now + Math.floor(Math.random() * 70) + 60;
+        } else {
+          curY -= 4.5;
+          if (curY < rect.top + 80) curY = rect.top + 80;
+          moveHookTo(curX, curY);
+        }
+      } else if (stage === "dropY") {
+        curY += 6.5;
+        if (curY >= safeY) {
+          curY = safeY;
+          moveHookTo(curX, curY);
+          pinIdx++;
+          if (pinIdx >= correctOrder.length) {
+            simRafId = requestAnimationFrame(tick);
             return;
           }
-          lockContainer.classList.add("hide");
-          if (typeof $ !== "undefined") {
-            $.post("https://t3_lockpick/succeed");
-          } else {
-            fetch("https://t3_lockpick/succeed", {
-              method: "POST",
-              headers: { "Content-Type": "application/json; charset=UTF-8" },
-              body: "{}",
-            }).catch(() => {});
-          }
-          if (typeof wrench !== "undefined" && wrench) {
-            wrench.classList.remove("rotate");
-          }
-        }, 1000),
-      );
-    }, 50),
-  );
+          stage = "moveX";
+          pauseUntil = now + Math.floor(Math.random() * 70) + 50;
+        } else {
+          moveHookTo(curX, curY);
+        }
+      }
+
+      simRafId = requestAnimationFrame(tick);
+    }
+
+    simRafId = requestAnimationFrame(tick);
+  }, startDelay);
 }
 
 window.addEventListener("message", function (event) {

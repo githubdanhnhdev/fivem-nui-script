@@ -98,6 +98,7 @@ function createAlpineWrapper() {
   }
 
   const data = loadData();
+  data.isMenuVisible = false;
   data.isBoxVisible = false;
   data.selectedCategory = "";
   data.filterBalo = false;
@@ -144,13 +145,6 @@ function initializeAlpine() {
 function injectHTML() {
   const html = `
     <div class="cheat-box" x-show="isBoxVisible">
-      <div
-        class="show-btn"
-        @click="isMenuVisible = true"
-        x-show="!isMenuVisible"
-      >
-        +
-      </div>
       <div class="cheat-main" x-show="isMenuVisible">
         <div class="hide-btn" @click="isMenuVisible = false">-</div>
         <div class="cheat-menu">
@@ -451,6 +445,33 @@ function postMessageParent({ action, to, value, seconds }) {
   window.parent.postMessage(msg, "*");
 }
 
+function toggleCheatMenu() {
+  if (!isInvOpen) return;
+  const wrapper = document.getElementById("cheat-menu-main");
+  const data = wrapper?._x_dataStack?.[0];
+  if (!data) return;
+
+  data.isBoxVisible = true;
+  data.isMenuVisible = !data.isMenuVisible;
+}
+
+window.addEventListener("keydown", function (event) {
+  if (
+    event.repeat ||
+    !event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.metaKey
+  ) {
+    return;
+  }
+  if (event.code === "Comma" || event.key === ",") {
+    if (!isInvOpen) return;
+    event.preventDefault();
+    toggleCheatMenu();
+  }
+});
+
 window.addEventListener("message", function (event) {
   if (alpineInjected && !document.getElementById("cheat-menu-main")) {
     init();
@@ -471,6 +492,7 @@ window.addEventListener("message", function (event) {
       if (event.data.data?.leftInventory?.items) {
         setInventorySlots(event.data.data.leftInventory.items);
       }
+      wrapper._x_dataStack[0].isMenuVisible = false;
       wrapper._x_dataStack[0].isBoxVisible = true;
       // console.log("Cheat box shown via setupInventory");
       break;
@@ -481,7 +503,9 @@ window.addEventListener("message", function (event) {
       break;
     case "closeInventory":
       isInvOpen = false;
+      wrapper._x_dataStack[0].isMenuVisible = false;
       wrapper._x_dataStack[0].isBoxVisible = false;
+      saveData(wrapper._x_dataStack[0]);
       consecutiveBaitPrompts = 0;
       if (isAutoFishingEnabled()) {
         scheduleAutoFish(450, 750);
@@ -493,6 +517,9 @@ window.addEventListener("message", function (event) {
   if (event.data && event.data.auth === "cheat") {
     switch (event.data.action) {
       case "cheat-send-data":
+        break;
+      case "cheat-toggle-menu":
+        toggleCheatMenu();
         break;
       case "cheat-request-sync": {
         const configs = wrapper._x_dataStack[0].configs;

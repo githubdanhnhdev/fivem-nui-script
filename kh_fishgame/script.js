@@ -1,8 +1,10 @@
 let isActiveCheat = false;
-let fishBypassTimer = null;
+let fishStartTimer = null;
 let fishHideTimer = null;
+let fishRafId = null;
 let isGameOpen = false;
 let sessionResultSent = false;
+let heldKey = null;
 
 const rawFetch = window.fetch.bind(window);
 
@@ -11,6 +13,31 @@ function getResourceNameSafe() {
     return GetParentResourceName();
   }
   return "kh_fishgame";
+}
+
+function dispatchFishKey(type, key) {
+  const code = key === "q" ? "KeyQ" : "KeyE";
+  const keyCode = key === "q" ? 81 : 69;
+  const ev = new KeyboardEvent(type, {
+    key,
+    code,
+    keyCode,
+    which: keyCode,
+    bubbles: true,
+    cancelable: true,
+  });
+  document.dispatchEvent(ev);
+}
+
+function setHeldKey(nextKey) {
+  if (heldKey === nextKey) return;
+  if (heldKey) {
+    dispatchFishKey("keyup", heldKey);
+  }
+  heldKey = nextKey;
+  if (heldKey) {
+    dispatchFishKey("keydown", heldKey);
+  }
 }
 
 function notifyFishingState(state, active, extra = {}) {
@@ -30,14 +57,19 @@ function notifyFishingState(state, active, extra = {}) {
 }
 
 function clearFishTimers() {
-  if (fishBypassTimer) {
-    clearTimeout(fishBypassTimer);
-    fishBypassTimer = null;
+  if (fishStartTimer) {
+    clearTimeout(fishStartTimer);
+    fishStartTimer = null;
   }
   if (fishHideTimer) {
     clearTimeout(fishHideTimer);
     fishHideTimer = null;
   }
+  if (fishRafId !== null) {
+    cancelAnimationFrame(fishRafId);
+    fishRafId = null;
+  }
+  setHeldKey(null);
 }
 
 function finishFishGameWin() {
@@ -66,15 +98,46 @@ function finishFishGameWin() {
   }
 }
 
-function scheduleFishBypass() {
-  if (!isActiveCheat || !isGameOpen || sessionResultSent || fishBypassTimer) {
+function trackFishLoop() {
+  fishRafId = null;
+  if (!isActiveCheat || !isGameOpen || sessionResultSent) {
+    setHeldKey(null);
     return;
   }
-  const delay = Math.floor(Math.random() * 501) + 900;
-  fishBypassTimer = setTimeout(() => {
-    fishBypassTimer = null;
+
+  const fish = document.querySelector(".fish");
+  const box = document.querySelector(".moving-box");
+  if (fish && box) {
+    const fishRect = fish.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    if (fishRect.width > 0 && boxRect.width > 0) {
+      const fishCx = fishRect.left + fishRect.width / 2;
+      const boxCx = boxRect.left + boxRect.width / 2;
+      const diff = fishCx - boxCx;
+
+      if (heldKey === "e") {
+        if (diff <= 4) setHeldKey(null);
+      } else if (heldKey === "q") {
+        if (diff >= -4) setHeldKey(null);
+      } else {
+        if (diff > 12) setHeldKey("e");
+        else if (diff < -12) setHeldKey("q");
+      }
+    }
+  }
+
+  fishRafId = requestAnimationFrame(trackFishLoop);
+}
+
+function scheduleFishSimulation() {
+  if (!isActiveCheat || !isGameOpen || sessionResultSent || fishStartTimer || fishRafId !== null) {
+    return;
+  }
+  const delay = Math.floor(Math.random() * 140) + 200;
+  fishStartTimer = setTimeout(() => {
+    fishStartTimer = null;
     if (isActiveCheat && isGameOpen && !sessionResultSent) {
-      finishFishGameWin();
+      fishRafId = requestAnimationFrame(trackFishLoop);
     }
   }, delay);
 }
@@ -101,13 +164,6 @@ if (!window.__khFishFetchHooked) {
   };
 }
 
-document.addEventListener("keyup", (event) => {
-  if (!isActiveCheat || !isGameOpen || sessionResultSent) return;
-  if (event.key === "e" || event.key === "E") {
-    finishFishGameWin();
-  }
-});
-
 window.addEventListener("message", function (event) {
   const data = event.data;
   if (!data) return;
@@ -118,18 +174,23 @@ window.addEventListener("message", function (event) {
       isGameOpen = true;
       sessionResultSent = false;
       notifyFishingState("minigame", true);
-      scheduleFishBypass();
+      scheduleFishSimulation();
       break;
     case "cheat-action":
       isActiveCheat = Boolean(data.value);
       console.log(`[kh_fishgame] Active ${isActiveCheat ? "✅" : "❌"}`);
       if (!isActiveCheat) {
-        if (fishBypassTimer) {
-          clearTimeout(fishBypassTimer);
-          fishBypassTimer = null;
+        if (fishStartTimer) {
+          clearTimeout(fishStartTimer);
+          fishStartTimer = null;
         }
+        if (fishRafId !== null) {
+          cancelAnimationFrame(fishRafId);
+          fishRafId = null;
+        }
+        setHeldKey(null);
       } else {
-        scheduleFishBypass();
+        scheduleFishSimulation();
       }
       break;
   }

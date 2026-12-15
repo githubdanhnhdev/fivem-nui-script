@@ -95,11 +95,11 @@ function getArrowDirectionsFromDom() {
 }
 
 function pickHumanTargetPct() {
-  if (Math.random() < 0.8) {
-    // 80% PERFECT (68..72)
+  if (Math.random() < 0.85) {
+    // 85% PERFECT (68..72)
     return 68.4 + Math.random() * 3.2;
   }
-  // 20% GREAT (65..68 or 72..75)
+  // 15% GREAT (65..68 or 72..75)
   return Math.random() < 0.5
     ? 65.8 + Math.random() * 2.0
     : 72.2 + Math.random() * 2.2;

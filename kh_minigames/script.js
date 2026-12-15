@@ -1653,30 +1653,131 @@ const EYE_BOTS = {
     containerId: "lockpick-container",
     isActive: () => isContainerVisible("lockpick-container"),
     run(ctx) {
-      ctx.rafLoop(() => {
+      let trackedRound = -1;
+      let phase = "react";
+      let phaseUntil = 0;
+      let dir = 1;
+      let willOvershoot = false;
+      let overshootPeak = 0;
+      let aimOffset = 0;
+      let sawShake = false;
+
+      const norm180 = (deg) => ((deg + 540) % 360) - 180;
+      const stopRot = () => {
+        holdKey(ctx, "A", false);
+        holdKey(ctx, "D", false);
+      };
+      const rotDir = (d) => {
+        holdKey(ctx, "A", d < 0);
+        holdKey(ctx, "D", d > 0);
+      };
+
+      ctx.rafLoop((now) => {
         const g = window.lockpickGame;
         if (!g || !g.active) return false;
+
         if (g.isTransitioning) {
-          holdKey(ctx, "A", false);
-          holdKey(ctx, "D", false);
+          stopRot();
           holdKey(ctx, "Space", false);
           return;
         }
-        const sweetCenter = (g.sweetSpotStart + g.sweetSpotSize / 2) % 360;
-        let diff = ((sweetCenter - g.angle + 540) % 360) - 180;
 
-        if (typeof g.isInSweetSpot === "function" && g.isInSweetSpot()) {
-          holdKey(ctx, "A", false);
-          holdKey(ctx, "D", false);
-          holdKey(ctx, "Space", true);
-        } else {
+        if (g.currentRound !== trackedRound) {
+          trackedRound = g.currentRound;
+          stopRot();
           holdKey(ctx, "Space", false);
-          if (diff > 2) {
-            holdKey(ctx, "A", false);
-            holdKey(ctx, "D", true);
-          } else if (diff < -2) {
-            holdKey(ctx, "D", false);
-            holdKey(ctx, "A", true);
+          phase = "react";
+          phaseUntil = now + randomRange(260, 440);
+          dir = Math.random() < 0.5 ? 1 : -1;
+          willOvershoot = Math.random() < 0.42;
+          overshootPeak = g.sweetSpotSize * 0.5 + randomRange(5, 13);
+          aimOffset = (Math.random() - 0.5) * Math.min(12, g.sweetSpotSize * 0.45);
+          sawShake = false;
+          return;
+        }
+
+        const sweetCenter = (g.sweetSpotStart + g.sweetSpotSize / 2) % 360;
+        const diffAim = norm180(sweetCenter + aimOffset - g.angle);
+        const distCenter = Math.abs(norm180(sweetCenter - g.angle));
+        const inSpot = typeof g.isInSweetSpot === "function" && g.isInSweetSpot();
+
+        if (phase === "react") {
+          if (now >= phaseUntil) phase = "sweep";
+          return;
+        }
+
+        if (phase === "sweep") {
+          if (distCenter <= (g.config?.shakeRange || 40)) {
+            sawShake = true;
+          }
+          if (willOvershoot && sawShake) {
+            const passed = norm180(g.angle - sweetCenter) * dir;
+            if (passed >= overshootPeak) {
+              stopRot();
+              phase = "overshoot";
+              phaseUntil = now + randomRange(115, 195);
+              return;
+            }
+          } else if (inSpot && Math.abs(diffAim) <= 4.5) {
+            stopRot();
+            phase = "confirm";
+            phaseUntil = now + randomRange(105, 190);
+            return;
+          }
+
+          // Feather speed slightly once the pick starts shaking near the sweet spot
+          if (sawShake && Math.random() < 0.18) {
+            stopRot();
+          } else {
+            rotDir(dir);
+          }
+          return;
+        }
+
+        if (phase === "overshoot") {
+          if (now >= phaseUntil) {
+            dir = norm180(sweetCenter + aimOffset - g.angle) >= 0 ? 1 : -1;
+            phase = "align";
+          }
+          return;
+        }
+
+        if (phase === "align") {
+          if (inSpot && Math.abs(diffAim) <= 4.5) {
+            stopRot();
+            phase = "confirm";
+            phaseUntil = now + randomRange(100, 185);
+            return;
+          }
+          const fixDir = diffAim >= 0 ? 1 : -1;
+          if (Math.abs(diffAim) < 12 && Math.random() < 0.25) {
+            stopRot();
+          } else {
+            rotDir(fixDir);
+          }
+          return;
+        }
+
+        if (phase === "confirm") {
+          stopRot();
+          if (now >= phaseUntil) {
+            if (inSpot) {
+              phase = "hold";
+              holdKey(ctx, "Space", true);
+            } else {
+              phase = "align";
+            }
+          }
+          return;
+        }
+
+        if (phase === "hold") {
+          stopRot();
+          if (!inSpot) {
+            holdKey(ctx, "Space", false);
+            phase = "align";
+          } else {
+            holdKey(ctx, "Space", true);
           }
         }
       });
@@ -2466,41 +2567,104 @@ const MG_BOTS = {
   lockpick(ctx) {
     const theme = getThemeColors();
     let ang = Math.random() * Math.PI * 2;
-    let clicked = false;
-    let pendingClick = false;
-    ctx.rafLoop(() => {
-      const cvs = getBoardCanvas();
-      if (!cvs || clicked || pendingClick) return;
-      const frame = getLatestCanvasFrame(cvs);
-      const hotText = frame.find((i) => i.kind === "text" && i.text.includes("NHẤP NGAY"));
-      const cx = cvs.width / 2, cy = cvs.height / 2;
-      if (hotText) {
-        pendingClick = true;
-        ctx.setTimeout(() => {
-          pendingClick = false;
-          clicked = true;
-          const curCvs = getBoardCanvas();
-          if (curCvs) clickCanvas(curCvs, cx + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
-          ctx.setTimeout(() => { clicked = false; }, randomRange(150, 220));
-        }, randomRange(25, 65));
-        return;
-      }
-      const closePick = frame.find(
+    let dir = Math.random() < 0.5 ? 1 : -1;
+    let wobblePhase = Math.random() * Math.PI * 2;
+    let phase = "react";
+    let phaseUntil = performance.now() + randomRange(210, 360);
+    let willOvershoot = Math.random() < 0.35;
+
+    const checkHot = (frame) =>
+      frame.some((i) => i.kind === "text" && i.text.includes("NHẤP NGAY")) ||
+      frame.some(
         (i) => i.kind === "stroke" && i.path.length === 2 && sameColor(i.strokeStyle, theme.success, 40),
       );
-      if (closePick) {
-        pendingClick = true;
-        ctx.setTimeout(() => {
-          pendingClick = false;
-          clicked = true;
-          const curCvs = getBoardCanvas();
-          if (curCvs) clickCanvas(curCvs, cx + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
-          ctx.setTimeout(() => { clicked = false; }, randomRange(150, 220));
-        }, randomRange(20, 55));
+    const checkWarm = (frame) =>
+      frame.some((i) => i.kind === "text" && i.text.includes("warm"));
+
+    const getRadius = () => {
+      wobblePhase += 0.055 + Math.random() * 0.03;
+      return 74 + Math.sin(wobblePhase) * 13 + Math.cos(wobblePhase * 1.7) * 5;
+    };
+
+    ctx.rafLoop((now) => {
+      const cvs = getBoardCanvas();
+      if (!cvs) return;
+      const frame = getLatestCanvasFrame(cvs);
+      const cx = cvs.width / 2;
+      const cy = cvs.height / 2;
+      const isHot = checkHot(frame);
+      const isWarm = !isHot && checkWarm(frame);
+
+      if (phase === "react" || phase === "cooldown") {
+        if (now >= phaseUntil) phase = "scan";
         return;
       }
-      ang = (ang + 0.042 + Math.random() * 0.018) % (Math.PI * 2);
-      dispatchCanvasMouse(cvs, "mousemove", cx + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
+
+      if (phase === "scan") {
+        if (isHot) {
+          if (willOvershoot) {
+            phase = "overshoot";
+            phaseUntil = now + randomRange(65, 115);
+          } else {
+            phase = "settle";
+            phaseUntil = now + randomRange(95, 170);
+          }
+          return;
+        }
+        const speed = isWarm
+          ? 0.014 + Math.random() * 0.011
+          : 0.034 + Math.random() * 0.022;
+        ang = (ang + dir * speed + Math.PI * 2) % (Math.PI * 2);
+        const r = getRadius();
+        dispatchCanvasMouse(cvs, "mousemove", cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+        return;
+      }
+
+      if (phase === "overshoot") {
+        const r = getRadius();
+        ang = (ang + dir * (0.02 + Math.random() * 0.012) + Math.PI * 2) % (Math.PI * 2);
+        dispatchCanvasMouse(cvs, "mousemove", cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+        if (now >= phaseUntil) {
+          dir = -dir;
+          willOvershoot = false;
+          phase = "pauseReverse";
+          phaseUntil = now + randomRange(75, 130);
+        }
+        return;
+      }
+
+      if (phase === "pauseReverse") {
+        if (now >= phaseUntil) phase = "reverse";
+        return;
+      }
+
+      if (phase === "reverse") {
+        if (isHot) {
+          phase = "settle";
+          phaseUntil = now + randomRange(85, 150);
+          return;
+        }
+        const r = getRadius();
+        ang = (ang + dir * (0.013 + Math.random() * 0.009) + Math.PI * 2) % (Math.PI * 2);
+        dispatchCanvasMouse(cvs, "mousemove", cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+        return;
+      }
+
+      if (phase === "settle") {
+        if (now < phaseUntil) return;
+        if (isHot) {
+          const r = 74 + Math.sin(wobblePhase) * 12;
+          clickCanvas(cvs, cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+          willOvershoot = Math.random() < 0.35;
+          if (Math.random() < 0.45) dir = -dir;
+          phase = "cooldown";
+          phaseUntil = now + randomRange(200, 340);
+        } else {
+          dir = -dir;
+          willOvershoot = false;
+          phase = "reverse";
+        }
+      }
     });
   },
 

@@ -83,12 +83,19 @@ function cheatMain() {
           : 0;
       const sweepTarget = Math.max(-88, Math.min(88, goalAngle + overshoot));
       let phase = overshoot !== 0 ? "sweep" : "settle";
+      let microPauseUntil = 0;
+      let virtualY = 315 + randInt(-10, 10);
       const startedAt = performance.now();
 
-      function moveStep() {
+      function moveStep(now) {
         simRafId = null;
         if (!isActiveCheat || !isLockpickOpen) return;
         if (typeof gameOver !== "undefined" && gameOver) return;
+
+        if (now < microPauseUntil) {
+          simRafId = requestAnimationFrame(moveStep);
+          return;
+        }
 
         const curRot = typeof pinRot !== "undefined" ? pinRot : 0;
         const goal = phase === "sweep" ? sweepTarget : goalAngle;
@@ -100,27 +107,35 @@ function cheatMain() {
             scheduleTimer(() => {
               if (!isActiveCheat || !isLockpickOpen) return;
               simRafId = requestAnimationFrame(moveStep);
-            }, randInt(35, 80));
+            }, randInt(55, 115));
             return;
           }
           onArrived();
           return;
         }
 
-        if (performance.now() - startedAt > 2600) {
+        if (performance.now() - startedAt > 2800) {
           onArrived();
           return;
         }
-        const maxDegPerFrame = phase === "sweep" ? 5.2 : 2.3;
-        const jitter = 0.85 + Math.random() * 0.3;
+
+        if (phase === "sweep" && Math.abs(diff) > 18 && Math.random() < 0.05) {
+          microPauseUntil = now + randInt(35, 75);
+          simRafId = requestAnimationFrame(moveStep);
+          return;
+        }
+
+        const maxDegPerFrame = phase === "sweep" ? 4.8 : 2.1;
+        const jitter = 0.8 + Math.random() * 0.4;
         const stepDeg =
           Math.sign(diff) *
           Math.min(
             Math.abs(diff),
-            Math.max(0.7, Math.abs(diff) * 0.22 * jitter, maxDegPerFrame * 0.42),
+            Math.max(0.65, Math.abs(diff) * 0.2 * jitter, maxDegPerFrame * 0.4),
           );
         virtualX += stepDeg * smoothing;
-        dispatchMouseMove(virtualX, 315 + Math.round((Math.random() - 0.5) * 6));
+        virtualY += (Math.random() - 0.5) * 3.5;
+        dispatchMouseMove(virtualX, Math.round(virtualY));
         simRafId = requestAnimationFrame(moveStep);
       }
 
@@ -150,45 +165,47 @@ function cheatMain() {
       simRafId = requestAnimationFrame(watchKeyRelease);
     }
 
-    // Build 0-2 realistic exploratory probe angles before settling on solveDeg
+    // Build realistic exploratory probes (may test opposite side briefly, then zero in)
     const health = typeof pinHealth !== "undefined" ? pinHealth : 100;
-    const probeAngles = [];
-    if (health >= 70 && Math.random() < 0.78) {
-      const sign1 = solve > 30 ? -1 : solve < -30 ? 1 : Math.random() < 0.5 ? 1 : -1;
-      probeAngles.push(Math.max(-85, Math.min(85, solve + sign1 * randInt(19, 34))));
-      if (health >= 85 && Math.random() < 0.45) {
-        const sign2 = Math.random() < 0.65 ? sign1 : -sign1;
-        probeAngles.push(Math.max(-85, Math.min(85, solve + sign2 * randInt(9, 16))));
-      }
+    const probes = [];
+    if (health >= 80 && Math.random() < 0.58) {
+      const oppSign = solve >= 0 ? -1 : 1;
+      const oppAngle = Math.max(-80, Math.min(80, oppSign * randInt(24, 52)));
+      probes.push({ angle: oppAngle, holdMin: 65, holdMax: 105 });
+    }
+    if (health >= 70 && Math.random() < 0.82) {
+      const nearSign = Math.random() < 0.5 ? 1 : -1;
+      const nearAngle = Math.max(-84, Math.min(84, solve + nearSign * randInt(16, 28)));
+      probes.push({ angle: nearAngle, holdMin: 120, holdMax: 185 });
     }
 
-    const finalTarget = Math.max(-89, Math.min(89, solve + (Math.random() * 2.4 - 1.2)));
+    const finalTarget = Math.max(-89, Math.min(89, solve + (Math.random() * 2.6 - 1.3)));
 
     function runProbe(idx) {
       if (!isActiveCheat || !isLockpickOpen) return;
       if (typeof gameOver !== "undefined" && gameOver) return;
-      if (idx >= probeAngles.length || (typeof pinHealth !== "undefined" && pinHealth <= 45)) {
+      if (idx >= probes.length || (typeof pinHealth !== "undefined" && pinHealth <= 55)) {
         sweepToAngle(finalTarget, true, () => {
-          scheduleTimer(holdDToUnlock, randInt(100, 185));
+          scheduleTimer(holdDToUnlock, randInt(115, 210));
         });
         return;
       }
 
-      sweepToAngle(probeAngles[idx], true, () => {
+      const p = probes[idx];
+      sweepToAngle(p.angle, true, () => {
         scheduleTimer(() => {
           if (!isActiveCheat || !isLockpickOpen) return;
           if (typeof gameOver !== "undefined" && gameOver) return;
           holdingD = true;
           dispatchBodyKey("keydown", "d", "KeyD", 68);
-          // Brief tension check: feel resistance without breaking the pick
           scheduleTimer(() => {
             if (holdingD) {
               holdingD = false;
               dispatchBodyKey("keyup", "d", "KeyD", 68);
             }
-            scheduleTimer(() => runProbe(idx + 1), randInt(140, 230));
-          }, randInt(95, 145));
-        }, randInt(75, 135));
+            scheduleTimer(() => runProbe(idx + 1), randInt(165, 265));
+          }, randInt(p.holdMin, p.holdMax));
+        }, randInt(85, 150));
       });
     }
 

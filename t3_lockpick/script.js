@@ -79,32 +79,60 @@ function cheatMain() {
 
     const rect = lockContainer.getBoundingClientRect();
     const safeY = rect.top + rect.height * 0.72 + (typeof end !== "undefined" && end ? end.offsetHeight : 30) + 18.5;
-    let curX = rect.left + rect.width * (0.12 + Math.random() * 0.08);
+    const startFromRight = Math.random() < 0.4;
+    let curX = rect.left + rect.width * (startFromRight ? (0.78 + Math.random() * 0.1) : (0.1 + Math.random() * 0.08));
     let curY = safeY;
     moveHookTo(curX, curY);
 
-    holdingTension = true;
-    dispatchDocKey("keydown", "d", "KeyD", 68);
-
-    // Build human action queue: mostly real pins in order, interspersed with 1-2 safe feel-tests on unpicked pins
+    // Build human action queue: scan adjacent unpicked pins naturally before landing on each target pin
     const actions = [];
-    let probeBudget = Math.min(2, Math.max(1, Math.floor(correctOrder.length / 2)));
+    let probeBudget = Math.min(4, Math.max(2, Math.floor(correctOrder.length * 0.65)));
+    let simCurX = curX;
+
+    const getPinX = (id) => {
+      const el = document.getElementById(id);
+      if (!el) return simCurX;
+      const r = el.getBoundingClientRect();
+      return r.left + r.width / 2;
+    };
+
     for (let i = 0; i < correctOrder.length; i++) {
-      if (probeBudget > 0 && i < correctOrder.length - 1 && Math.random() < 0.45) {
-        const candidates = correctOrder.slice(i + 1);
-        const decoyId = candidates[Math.floor(Math.random() * candidates.length)];
-        if (decoyId) {
-          actions.push({ id: decoyId, isProbe: true });
-          probeBudget--;
+      const targetId = correctOrder[i];
+      const targetX = getPinX(targetId);
+
+      if (probeBudget > 0 && i < correctOrder.length - 1) {
+        const remaining = correctOrder.slice(i + 1).filter((id) => {
+          const px = getPinX(id);
+          const between =
+            (simCurX <= px && px <= targetX) ||
+            (targetX <= px && px <= simCurX) ||
+            Math.abs(px - targetX) < 120;
+          return between;
+        });
+
+        const picks = remaining
+          .sort((a, b) => Math.abs(getPinX(a) - simCurX) - Math.abs(getPinX(b) - simCurX))
+          .slice(0, Math.min(2, probeBudget));
+
+        for (const decoyId of picks) {
+          if (Math.random() < 0.72) {
+            actions.push({ id: decoyId, isProbe: true });
+            simCurX = getPinX(decoyId);
+            probeBudget--;
+            if (probeBudget <= 0) break;
+          }
         }
       }
-      actions.push({ id: correctOrder[i], isProbe: false });
+
+      actions.push({ id: targetId, isProbe: false });
+      simCurX = targetX;
     }
 
     let actionIdx = 0;
     let stage = "moveX"; // moveX -> liftY -> dropY
-    let pauseUntil = performance.now() + randInt(90, 160);
+    let pauseUntil = performance.now() + randInt(120, 210);
     let wobblePhase = 0;
+    let tensionReady = false;
 
     function tick(now) {
       simRafId = null;
@@ -137,12 +165,17 @@ function cheatMain() {
         const dx = pinCx - endCx;
 
         if (Math.abs(dx) <= 2.5) {
+          if (!tensionReady) {
+            tensionReady = true;
+            holdingTension = true;
+            dispatchDocKey("keydown", "d", "KeyD", 68);
+          }
           stage = "liftY";
-          pauseUntil = now + randInt(55, 115);
+          pauseUntil = now + randInt(65, 130);
         } else {
           wobblePhase += 0.35;
-          curX += Math.sign(dx) * Math.min(Math.abs(dx), Math.max(2.6, Math.abs(dx) * (0.22 + Math.random() * 0.1)));
-          const driftY = safeY + Math.sin(wobblePhase) * 2.2;
+          curX += Math.sign(dx) * Math.min(Math.abs(dx), Math.max(2.3, Math.abs(dx) * (0.19 + Math.random() * 0.1)));
+          const driftY = safeY + Math.sin(wobblePhase) * 2.4;
           moveHookTo(curX, driftY);
           curY = driftY;
         }
@@ -150,24 +183,24 @@ function cheatMain() {
         if (act.isProbe) {
           // Gently push decoy pin just enough to make it shake without ever crossing top <= 145
           const pinTopPx = parseInt(pinEl.parentNode?.style?.top || "250", 10);
-          if (pinEl.classList.contains("shake") || pinTopPx <= 149) {
+          if (pinEl.classList.contains("shake") || pinTopPx <= 148) {
             stage = "dropY";
-            pauseUntil = now + randInt(110, 185);
+            pauseUntil = now + randInt(120, 200);
           } else {
-            curY -= 2.4 + Math.random() * 1.1;
+            curY -= 2.2 + Math.random() * 1.0;
             if (curY < rect.top + 80) curY = rect.top + 80;
-            moveHookTo(curX + (Math.random() - 0.5) * 1.2, curY);
+            moveHookTo(curX + (Math.random() - 0.5) * 1.4, curY);
           }
         } else if (pinEl.classList.contains("correct")) {
           stage = "dropY";
-          pauseUntil = now + randInt(70, 135);
+          pauseUntil = now + randInt(80, 145);
         } else {
-          curY -= 3.4 + Math.random() * 1.6;
+          curY -= 3.1 + Math.random() * 1.5;
           if (curY < rect.top + 80) curY = rect.top + 80;
-          moveHookTo(curX + (Math.random() - 0.5) * 1.2, curY);
+          moveHookTo(curX + (Math.random() - 0.5) * 1.4, curY);
         }
       } else if (stage === "dropY") {
-        curY += 5.2 + Math.random() * 1.8;
+        curY += 4.8 + Math.random() * 1.7;
         if (curY >= safeY) {
           curY = safeY;
           moveHookTo(curX, curY);
@@ -177,7 +210,7 @@ function cheatMain() {
             return;
           }
           stage = "moveX";
-          pauseUntil = now + randInt(60, 125);
+          pauseUntil = now + randInt(75, 145);
         } else {
           moveHookTo(curX, curY);
         }

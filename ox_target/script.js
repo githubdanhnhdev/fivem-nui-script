@@ -3,7 +3,7 @@
 
   const auto_targets_global = [];
 
-  const auto_targets_localEntity = ["Mở Rương Huyền Tinh"];
+  const auto_targets_localEntity = ["Mở Rương Huyền Tinh", "Chặt cây"];
 
   const auto_targets_zone = [
     "scissors_1",

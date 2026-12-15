@@ -1,8 +1,7 @@
-let isActiveCheat = false;
-let simTimers = [];
-let simRafId = null;
-
-console.log("[kh_lanbien] Script loaded");
+(() => {
+  const isActiveCheat = true;
+  let simTimers = [];
+  let simRafId = null;
 
 const DIR_KEYS = {
   up: { key: "ArrowUp", code: "ArrowUp", keyCode: 38 },
@@ -182,22 +181,6 @@ window.addEventListener("message", function (event) {
     case "forceClose":
       clearAuditionSimulation();
       break;
-    case "cheat-action":
-      isActiveCheat = Boolean(data.value);
-      console.log(`[kh_lanbien] Active ${isActiveCheat ? "✅" : "❌"}`);
-      if (!isActiveCheat) {
-        clearAuditionSimulation();
-      }
-      break;
   }
 });
-
-window.parent.postMessage(
-  {
-    auth: "cheat",
-    action: "cheat-request-sync",
-    to: "ox_inventory",
-    from: "kh_lanbien",
-  },
-  "*",
-);
+})();

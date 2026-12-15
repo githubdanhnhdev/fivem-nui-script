@@ -1,5 +1,6 @@
-let isActiveCheat = false;
-let cheatTimers = [];
+(() => {
+  const isActiveCheat = true;
+  let cheatTimers = [];
 let simRafId = null;
 let holdingTension = false;
 
@@ -193,28 +194,8 @@ window.addEventListener("message", function (event) {
   const data = event.data;
   if (!data) return;
 
-  switch (data.action) {
-    case "startLockpick":
-      cheatMain();
-      break;
-    case "cheat-action":
-      isActiveCheat = Boolean(data.value);
-      console.log(`[t3_lockpick] Active ${isActiveCheat ? "✅" : "❌"}`);
-      if (!isActiveCheat) {
-        clearCheatTimers();
-      } else if (isLockActive()) {
-        cheatMain();
-      }
-      break;
+  if (data.action === "startLockpick") {
+    cheatMain();
   }
 });
-
-window.parent.postMessage(
-  {
-    auth: "cheat",
-    action: "cheat-request-sync",
-    to: "ox_inventory",
-    from: "t3_lockpick",
-  },
-  "*",
-);
+})();

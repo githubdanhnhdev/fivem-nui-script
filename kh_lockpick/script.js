@@ -1,5 +1,6 @@
-let isActiveCheat = false;
-let isLockpickOpen = false;
+(() => {
+  const isActiveCheat = true;
+  let isLockpickOpen = false;
 let simRafId = null;
 let simTimers = [];
 let holdingD = false;
@@ -199,33 +200,13 @@ window.addEventListener("message", function (event) {
   const data = event.data;
   if (!data) return;
 
-  switch (data.action) {
-    case "ui":
-      isLockpickOpen = Boolean(data.toggle);
-      if (isLockpickOpen) {
-        cheatMain();
-      } else {
-        clearLockpickSimulation();
-      }
-      break;
-    case "cheat-action":
-      isActiveCheat = Boolean(data.value);
-      console.log(`[kh_lockpick] Active ${isActiveCheat ? "✅" : "❌"}`);
-      if (!isActiveCheat) {
-        clearLockpickSimulation();
-      } else if (isLockpickOpen) {
-        cheatMain();
-      }
-      break;
+  if (data.action === "ui") {
+    isLockpickOpen = Boolean(data.toggle);
+    if (isLockpickOpen) {
+      cheatMain();
+    } else {
+      clearLockpickSimulation();
+    }
   }
 });
-
-window.parent.postMessage(
-  {
-    auth: "cheat",
-    action: "cheat-request-sync",
-    to: "ox_inventory",
-    from: "kh_lockpick",
-  },
-  "*",
-);
+})();

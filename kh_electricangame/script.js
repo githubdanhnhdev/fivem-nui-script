@@ -1,5 +1,6 @@
-let isActiveCheat = false;
-let isTaskOpen = false;
+(() => {
+  const isActiveCheat = true;
+  let isTaskOpen = false;
 let simRafId = null;
 let simDelayTimer = null;
 let taskOpenedAt = 0;
@@ -122,28 +123,8 @@ window.addEventListener("message", function (event) {
   const data = event.data;
   if (!data) return;
 
-  switch (data.action) {
-    case "ui":
-      cheatMain(data.toggle);
-      break;
-    case "cheat-action":
-      isActiveCheat = Boolean(data.value);
-      console.log(`[kh_electricangame] active ${isActiveCheat ? "✅" : "❌"}`);
-      if (!isActiveCheat) {
-        clearTaskSimulation();
-      } else if (isTaskOpen) {
-        cheatMain(true);
-      }
-      break;
+  if (data.action === "ui") {
+    cheatMain(data.toggle);
   }
 });
-
-window.parent.postMessage(
-  {
-    auth: "cheat",
-    action: "cheat-request-sync",
-    to: "ox_inventory",
-    from: "kh_electricangame",
-  },
-  "*",
-);
+})();

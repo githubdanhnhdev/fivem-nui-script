@@ -1,5 +1,6 @@
-let isActiveCheat = false;
-let fishStartTimer = null;
+(() => {
+  const isActiveCheat = true;
+  let fishStartTimer = null;
 let fishHideTimer = null;
 let fishRafId = null;
 let isGameOpen = false;
@@ -49,11 +50,7 @@ function setHeldKey(nextKey) {
 function notifyFishingState(state, active, extra = {}) {
   window.parent.postMessage(
     {
-      auth: "cheat",
-      action: "cheat-fishing-state",
-      transient: true,
-      to: "ox_inventory",
-      from: "kh_fishgame",
+      scope: "inv_fish",
       state,
       active,
       ...extra,
@@ -183,9 +180,9 @@ function scheduleFishSimulation() {
   }, delay);
 }
 
-if (!window.__khFishFetchHooked) {
-  window.__khFishFetchHooked = true;
-  window.fetch = function (url, options, ...rest) {
+const fetchHookSym = Symbol();
+if (!window.fetch[fetchHookSym]) {
+  const wrappedFetch = function (url, options, ...rest) {
     if (typeof url === "string" && url.includes("/gameResult")) {
       if (sessionResultSent) {
         return Promise.resolve(new Response("ok"));
@@ -203,46 +200,20 @@ if (!window.__khFishFetchHooked) {
     }
     return rawFetch(url, options, ...rest);
   };
+  wrappedFetch[fetchHookSym] = true;
+  window.fetch = wrappedFetch;
 }
 
 window.addEventListener("message", function (event) {
   const data = event.data;
   if (!data) return;
 
-  switch (data.action) {
-    case "showGame":
-      clearFishTimers();
-      isGameOpen = true;
-      sessionResultSent = false;
-      notifyFishingState("minigame", true);
-      scheduleFishSimulation();
-      break;
-    case "cheat-action":
-      isActiveCheat = Boolean(data.value);
-      console.log(`[kh_fishgame] Active ${isActiveCheat ? "✅" : "❌"}`);
-      if (!isActiveCheat) {
-        if (fishStartTimer) {
-          clearTimeout(fishStartTimer);
-          fishStartTimer = null;
-        }
-        if (fishRafId !== null) {
-          cancelAnimationFrame(fishRafId);
-          fishRafId = null;
-        }
-        setHeldKey(null);
-      } else {
-        scheduleFishSimulation();
-      }
-      break;
+  if (data.action === "showGame") {
+    clearFishTimers();
+    isGameOpen = true;
+    sessionResultSent = false;
+    notifyFishingState("minigame", true);
+    scheduleFishSimulation();
   }
 });
-
-window.parent.postMessage(
-  {
-    auth: "cheat",
-    action: "cheat-request-sync",
-    to: "ox_inventory",
-    from: "kh_fishgame",
-  },
-  "*",
-);
+})();

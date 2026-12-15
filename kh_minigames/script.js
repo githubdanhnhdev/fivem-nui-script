@@ -1,9 +1,8 @@
-let isActiveCheat = false;
-let lastOpenedMgGame = "";
-let activeBot = null;
-let botGen = 0;
-
-console.log("[kh_minigames] Simulation bot script loaded");
+(() => {
+  const isActiveCheat = true;
+  let lastOpenedMgGame = "";
+  let activeBot = null;
+  let botGen = 0;
 
 const WORD_CRACK_LIST = [
   "ADMIN", "ALARM", "ALERT", "BLOCK", "BRAKE", "BREAK", "BURST", "CABLE", "CACHE",
@@ -383,11 +382,16 @@ function getThemeColors() {
 
 const canvasFrames = new WeakMap();
 
+const canvasSpySym = Symbol();
+
 (function installCanvasSpy() {
-  if (window.__khCanvasSpyInstalled || typeof CanvasRenderingContext2D === "undefined") {
+  if (
+    typeof CanvasRenderingContext2D === "undefined" ||
+    CanvasRenderingContext2D.prototype[canvasSpySym]
+  ) {
     return;
   }
-  window.__khCanvasSpyInstalled = true;
+  CanvasRenderingContext2D.prototype[canvasSpySym] = true;
 
   const proto = CanvasRenderingContext2D.prototype;
   const orig = {
@@ -4462,27 +4466,10 @@ window.addEventListener("message", function (event) {
 
   const msgKey = data.action || data.type;
 
-  if (msgKey === "cheat-action") {
-    isActiveCheat = Boolean(data.value);
-    console.log(`[kh_minigames] Active ${isActiveCheat ? "✅" : "❌"}`);
-    if (!isActiveCheat) {
-      if (observerTimer) {
-        clearTimeout(observerTimer);
-        observerTimer = null;
-      }
-      stopActiveBot();
-    } else {
-      scheduleCheck();
-    }
-    return;
-  }
-
-  if (!isActiveCheat) return;
-
   if (msgKey === "open") {
     lastOpenedMgGame = String(data.payload?.game || "").toLowerCase();
     setTimeout(() => {
-      if (isActiveCheat) startMgSession(lastOpenedMgGame);
+      startMgSession(lastOpenedMgGame);
     }, 60);
     return;
   }
@@ -4494,16 +4481,7 @@ window.addEventListener("message", function (event) {
   }
 
   setTimeout(() => {
-    if (isActiveCheat) checkAndLaunchEyeBot();
+    checkAndLaunchEyeBot();
   }, 80);
 });
-
-window.parent.postMessage(
-  {
-    auth: "cheat",
-    action: "cheat-request-sync",
-    to: "ox_inventory",
-    from: "kh_minigames",
-  },
-  "*",
-);
+})();

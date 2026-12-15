@@ -1,135 +1,137 @@
-const auto_targets_model = ["kh_vatsuabo_open_ui", "trash_search"];
+(() => {
+  const auto_targets_model = ["kh_vatsuabo_open_ui", "trash_search"];
 
-const auto_targets_global = [];
+  const auto_targets_global = [];
 
-const auto_targets_localEntity = ["Mở Rương Huyền Tinh"];
+  const auto_targets_localEntity = ["Mở Rương Huyền Tinh"];
 
-const auto_targets_zone = [
-  "scissors_1",
-  "scissors_2",
-  "scissors_3",
-  "scissors_4",
-  "scissors_5",
-  "bonggon",
-  "pickaxe_1",
-  "pickaxe_2",
-  "pickaxe_3",
-  "pickaxe_4",
-  "pickaxe_5",
-  "stone",
-  "goldpan_1",
-  "goldpan_2",
-  "goldpan_3",
-  "goldpan_4",
-  "goldpan_5",
-];
+  const auto_targets_zone = [
+    "scissors_1",
+    "scissors_2",
+    "scissors_3",
+    "scissors_4",
+    "scissors_5",
+    "bonggon",
+    "pickaxe_1",
+    "pickaxe_2",
+    "pickaxe_3",
+    "pickaxe_4",
+    "pickaxe_5",
+    "stone",
+    "goldpan_1",
+    "goldpan_2",
+    "goldpan_3",
+    "goldpan_4",
+    "goldpan_5",
+  ];
 
-const normalizedModelTargets = new Set(
-  auto_targets_model.map((v) => String(v).trim().toLowerCase()),
-);
-const normalizedGlobalTargets = new Set(
-  auto_targets_global.map((v) => String(v).trim().toLowerCase()),
-);
-const normalizedEntityLabels = new Set(
-  auto_targets_localEntity.map((v) => String(v).trim().toLowerCase()),
-);
-const normalizedZoneItems = new Set(
-  auto_targets_zone.map((v) => String(v).trim().toLowerCase()),
-);
+  const normalizedModelTargets = new Set(
+    auto_targets_model.map((v) => String(v).trim().toLowerCase()),
+  );
+  const normalizedGlobalTargets = new Set(
+    auto_targets_global.map((v) => String(v).trim().toLowerCase()),
+  );
+  const normalizedEntityLabels = new Set(
+    auto_targets_localEntity.map((v) => String(v).trim().toLowerCase()),
+  );
+  const normalizedZoneItems = new Set(
+    auto_targets_zone.map((v) => String(v).trim().toLowerCase()),
+  );
 
-const SELECT_COOLDOWN_MS = 850;
-let lastSelectAt = 0;
+  const SELECT_COOLDOWN_MS = 850;
+  let lastSelectAt = 0;
 
-function getTargetResourceName() {
-  if (typeof GetParentResourceName === "function") {
-    return GetParentResourceName();
+  function getTargetResourceName() {
+    if (typeof GetParentResourceName === "function") {
+      return GetParentResourceName();
+    }
+    return "ox_target";
   }
-  return "ox_target";
-}
 
-function normalizeStr(val) {
-  return typeof val === "string" ? val.trim().toLowerCase() : "";
-}
+  function normalizeStr(val) {
+    return typeof val === "string" ? val.trim().toLowerCase() : "";
+  }
 
-function postNUISelect(targetRegion, index, value = null) {
-  const now = Date.now();
-  if (now - lastSelectAt < SELECT_COOLDOWN_MS) return;
-  lastSelectAt = now;
+  function postNUISelect(targetRegion, index, value = null) {
+    const now = Date.now();
+    if (now - lastSelectAt < SELECT_COOLDOWN_MS) return;
+    lastSelectAt = now;
 
-  fetch(`https://${getTargetResourceName()}/select`, {
-    headers: {
-      "content-type": "application/json; charset=UTF-8",
-    },
-    body: JSON.stringify([targetRegion, index + 1, value]),
-    method: "POST",
-  }).catch(() => {});
-}
+    fetch(`https://${getTargetResourceName()}/select`, {
+      headers: {
+        "content-type": "application/json; charset=UTF-8",
+      },
+      body: JSON.stringify([targetRegion, index + 1, value]),
+      method: "POST",
+    }).catch(() => {});
+  }
 
-function autoSetTarget(data) {
-  const options = data?.options || {};
-  const globalTargets = options.globalTarget;
-  const localEntitys = options.localEntity;
-  const entities = options.entity;
-  const models = options.model;
-  const zoneGroups = Array.isArray(data?.zones) ? data.zones : [];
+  function autoSetTarget(data) {
+    const options = data?.options || {};
+    const globalTargets = options.globalTarget;
+    const localEntitys = options.localEntity;
+    const entities = options.entity;
+    const models = options.model;
+    const zoneGroups = Array.isArray(data?.zones) ? data.zones : [];
 
-  const indexInModels = Array.isArray(models)
-    ? models.findIndex(
-        (model) =>
-          !model.hide &&
-          (normalizedModelTargets.has(normalizeStr(model.name)) ||
-            normalizedEntityLabels.has(normalizeStr(model.label))),
-      )
-    : -1;
-  const indexInGlobalTargets = Array.isArray(globalTargets)
-    ? globalTargets.findIndex(
-        (target) =>
-          !target.hide &&
-          normalizedGlobalTargets.has(normalizeStr(target.name)),
-      )
-    : -1;
-  const indexInLocalEntitys = Array.isArray(localEntitys)
-    ? localEntitys.findIndex(
-        (entity) =>
-          !entity.hide && normalizedEntityLabels.has(normalizeStr(entity.label)),
-      )
-    : -1;
-  const indexInEntities = Array.isArray(entities)
-    ? entities.findIndex(
-        (entity) =>
-          !entity.hide && normalizedEntityLabels.has(normalizeStr(entity.label)),
-      )
-    : -1;
+    const indexInModels = Array.isArray(models)
+      ? models.findIndex(
+          (model) =>
+            !model.hide &&
+            (normalizedModelTargets.has(normalizeStr(model.name)) ||
+              normalizedEntityLabels.has(normalizeStr(model.label))),
+        )
+      : -1;
+    const indexInGlobalTargets = Array.isArray(globalTargets)
+      ? globalTargets.findIndex(
+          (target) =>
+            !target.hide &&
+            normalizedGlobalTargets.has(normalizeStr(target.name)),
+        )
+      : -1;
+    const indexInLocalEntitys = Array.isArray(localEntitys)
+      ? localEntitys.findIndex(
+          (entity) =>
+            !entity.hide && normalizedEntityLabels.has(normalizeStr(entity.label)),
+        )
+      : -1;
+    const indexInEntities = Array.isArray(entities)
+      ? entities.findIndex(
+          (entity) =>
+            !entity.hide && normalizedEntityLabels.has(normalizeStr(entity.label)),
+        )
+      : -1;
 
-  if (indexInModels !== -1) {
-    postNUISelect("model", indexInModels);
-  } else if (indexInGlobalTargets !== -1) {
-    postNUISelect("globalTarget", indexInGlobalTargets);
-  } else if (indexInLocalEntitys !== -1) {
-    postNUISelect("localEntity", indexInLocalEntitys);
-  } else if (indexInEntities !== -1) {
-    postNUISelect("entity", indexInEntities);
-  } else {
-    for (let zIdx = 0; zIdx < zoneGroups.length; zIdx++) {
-      const zoneOptions = zoneGroups[zIdx];
-      if (!Array.isArray(zoneOptions)) continue;
-      const indexInZones = zoneOptions.findIndex(
-        (zone) =>
-          !zone.hide &&
-          (normalizedZoneItems.has(normalizeStr(zone.items)) ||
-            normalizedEntityLabels.has(normalizeStr(zone.label))),
-      );
-      if (indexInZones !== -1) {
-        postNUISelect("zones", indexInZones, zIdx + 1);
-        break;
+    if (indexInModels !== -1) {
+      postNUISelect("model", indexInModels);
+    } else if (indexInGlobalTargets !== -1) {
+      postNUISelect("globalTarget", indexInGlobalTargets);
+    } else if (indexInLocalEntitys !== -1) {
+      postNUISelect("localEntity", indexInLocalEntitys);
+    } else if (indexInEntities !== -1) {
+      postNUISelect("entity", indexInEntities);
+    } else {
+      for (let zIdx = 0; zIdx < zoneGroups.length; zIdx++) {
+        const zoneOptions = zoneGroups[zIdx];
+        if (!Array.isArray(zoneOptions)) continue;
+        const indexInZones = zoneOptions.findIndex(
+          (zone) =>
+            !zone.hide &&
+            (normalizedZoneItems.has(normalizeStr(zone.items)) ||
+              normalizedEntityLabels.has(normalizeStr(zone.label))),
+        );
+        if (indexInZones !== -1) {
+          postNUISelect("zones", indexInZones, zIdx + 1);
+          break;
+        }
       }
     }
   }
-}
 
-window.addEventListener("message", function (event) {
-  const data = event.data;
-  if (data?.event === "setTarget") {
-    autoSetTarget(data);
-  }
-});
+  window.addEventListener("message", function (event) {
+    const data = event.data;
+    if (data?.event === "setTarget") {
+      autoSetTarget(data);
+    }
+  });
+})();

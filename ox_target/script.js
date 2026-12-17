@@ -39,11 +39,7 @@
   );
 
   const SELECT_COOLDOWN_MS = 850;
-  const HUMAN_DELAY_MIN_MS = 620;
-  const HUMAN_DELAY_MAX_MS = 780;
   let lastSelectAt = 0;
-  let pendingTimer = null;
-  let pendingAction = null;
 
   function getTargetResourceName() {
     if (typeof GetParentResourceName === "function") {
@@ -54,18 +50,6 @@
 
   function normalizeStr(val) {
     return typeof val === "string" ? val.trim().toLowerCase() : "";
-  }
-
-  function randInt(min, max) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-  }
-
-  function clearPendingSelect() {
-    if (pendingTimer) {
-      clearTimeout(pendingTimer);
-      pendingTimer = null;
-    }
-    pendingAction = null;
   }
 
   function postNUISelect(targetRegion, index, value = null) {
@@ -182,39 +166,13 @@
 
   function autoSetTarget(data) {
     const match = findMatchedTarget(data);
-    if (!match) {
-      clearPendingSelect();
-      return;
-    }
-
-    if (pendingTimer && pendingAction && pendingAction.key === match.key) {
-      pendingAction = match;
-      return;
-    }
-
-    clearPendingSelect();
-    pendingAction = match;
-    const delayMs = randInt(HUMAN_DELAY_MIN_MS, HUMAN_DELAY_MAX_MS);
-    pendingTimer = setTimeout(() => {
-      const act = pendingAction;
-      pendingTimer = null;
-      pendingAction = null;
-      if (act) {
-        postNUISelect(act.region, act.index, act.value);
-      }
-    }, delayMs);
+    if (!match) return;
+    postNUISelect(match.region, match.index, match.value);
   }
 
   window.addEventListener("message", function (event) {
     const data = event.data;
-    if (!data) return;
-
-    if (data.event === "leftTarget" || (data.event === "visible" && !data.state)) {
-      clearPendingSelect();
-      return;
-    }
-
-    if (data.event === "setTarget") {
+    if (data?.event === "setTarget") {
       autoSetTarget(data);
     }
   });

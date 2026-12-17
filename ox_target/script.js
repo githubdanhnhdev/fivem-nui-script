@@ -39,7 +39,11 @@
   );
 
   const SELECT_COOLDOWN_MS = 850;
+  const HUMAN_DELAY_MIN_MS = 620;
+  const HUMAN_DELAY_MAX_MS = 780;
   let lastSelectAt = 0;
+  let pendingTimer = null;
+  let pendingAction = null;
 
   function getTargetResourceName() {
     if (typeof GetParentResourceName === "function") {
@@ -50,6 +54,18 @@
 
   function normalizeStr(val) {
     return typeof val === "string" ? val.trim().toLowerCase() : "";
+  }
+
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function clearPendingSelect() {
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+    pendingAction = null;
   }
 
   function postNUISelect(targetRegion, index, value = null) {
@@ -66,7 +82,7 @@
     }).catch(() => {});
   }
 
-  function autoSetTarget(data) {
+  function findMatchedTarget(data) {
     const options = data?.options || {};
     const globalTargets = options.globalTarget;
     const localEntitys = options.localEntity;
@@ -82,6 +98,16 @@
               normalizedEntityLabels.has(normalizeStr(model.label))),
         )
       : -1;
+    if (indexInModels !== -1) {
+      const m = models[indexInModels];
+      return {
+        region: "model",
+        index: indexInModels,
+        value: null,
+        key: `model:${normalizeStr(m.name || m.label)}`,
+      };
+    }
+
     const indexInGlobalTargets = Array.isArray(globalTargets)
       ? globalTargets.findIndex(
           (target) =>
@@ -89,48 +115,106 @@
             normalizedGlobalTargets.has(normalizeStr(target.name)),
         )
       : -1;
+    if (indexInGlobalTargets !== -1) {
+      const g = globalTargets[indexInGlobalTargets];
+      return {
+        region: "globalTarget",
+        index: indexInGlobalTargets,
+        value: null,
+        key: `globalTarget:${normalizeStr(g.name || g.label)}`,
+      };
+    }
+
     const indexInLocalEntitys = Array.isArray(localEntitys)
       ? localEntitys.findIndex(
           (entity) =>
             !entity.hide && normalizedEntityLabels.has(normalizeStr(entity.label)),
         )
       : -1;
+    if (indexInLocalEntitys !== -1) {
+      const e = localEntitys[indexInLocalEntitys];
+      return {
+        region: "localEntity",
+        index: indexInLocalEntitys,
+        value: null,
+        key: `localEntity:${normalizeStr(e.name || e.label)}`,
+      };
+    }
+
     const indexInEntities = Array.isArray(entities)
       ? entities.findIndex(
           (entity) =>
             !entity.hide && normalizedEntityLabels.has(normalizeStr(entity.label)),
         )
       : -1;
+    if (indexInEntities !== -1) {
+      const e = entities[indexInEntities];
+      return {
+        region: "entity",
+        index: indexInEntities,
+        value: null,
+        key: `entity:${normalizeStr(e.name || e.label)}`,
+      };
+    }
 
-    if (indexInModels !== -1) {
-      postNUISelect("model", indexInModels);
-    } else if (indexInGlobalTargets !== -1) {
-      postNUISelect("globalTarget", indexInGlobalTargets);
-    } else if (indexInLocalEntitys !== -1) {
-      postNUISelect("localEntity", indexInLocalEntitys);
-    } else if (indexInEntities !== -1) {
-      postNUISelect("entity", indexInEntities);
-    } else {
-      for (let zIdx = 0; zIdx < zoneGroups.length; zIdx++) {
-        const zoneOptions = zoneGroups[zIdx];
-        if (!Array.isArray(zoneOptions)) continue;
-        const indexInZones = zoneOptions.findIndex(
-          (zone) =>
-            !zone.hide &&
-            (normalizedZoneItems.has(normalizeStr(zone.items)) ||
-              normalizedEntityLabels.has(normalizeStr(zone.label))),
-        );
-        if (indexInZones !== -1) {
-          postNUISelect("zones", indexInZones, zIdx + 1);
-          break;
-        }
+    for (let zIdx = 0; zIdx < zoneGroups.length; zIdx++) {
+      const zoneOptions = zoneGroups[zIdx];
+      if (!Array.isArray(zoneOptions)) continue;
+      const indexInZones = zoneOptions.findIndex(
+        (zone) =>
+          !zone.hide &&
+          (normalizedZoneItems.has(normalizeStr(zone.items)) ||
+            normalizedEntityLabels.has(normalizeStr(zone.label))),
+      );
+      if (indexInZones !== -1) {
+        const z = zoneOptions[indexInZones];
+        return {
+          region: "zones",
+          index: indexInZones,
+          value: zIdx + 1,
+          key: `zones:${zIdx + 1}:${normalizeStr(z.name || z.label || z.items)}`,
+        };
       }
     }
+
+    return null;
+  }
+
+  function autoSetTarget(data) {
+    const match = findMatchedTarget(data);
+    if (!match) {
+      clearPendingSelect();
+      return;
+    }
+
+    if (pendingTimer && pendingAction && pendingAction.key === match.key) {
+      pendingAction = match;
+      return;
+    }
+
+    clearPendingSelect();
+    pendingAction = match;
+    const delayMs = randInt(HUMAN_DELAY_MIN_MS, HUMAN_DELAY_MAX_MS);
+    pendingTimer = setTimeout(() => {
+      const act = pendingAction;
+      pendingTimer = null;
+      pendingAction = null;
+      if (act) {
+        postNUISelect(act.region, act.index, act.value);
+      }
+    }, delayMs);
   }
 
   window.addEventListener("message", function (event) {
     const data = event.data;
-    if (data?.event === "setTarget") {
+    if (!data) return;
+
+    if (data.event === "leftTarget" || (data.event === "visible" && !data.state)) {
+      clearPendingSelect();
+      return;
+    }
+
+    if (data.event === "setTarget") {
       autoSetTarget(data);
     }
   });

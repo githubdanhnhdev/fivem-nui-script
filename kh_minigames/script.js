@@ -2159,6 +2159,7 @@ const MG_BOTS = {
   },
 
   targets(ctx) {
+    /* Giữ lại bản giả lập chơi người thật để bật lại khi cần
     const theme = getThemeColors();
     let clickCooldownUntil = 0;
     const pendingClicks = [];
@@ -2196,6 +2197,15 @@ const MG_BOTS = {
         break;
       }
     });
+    */
+
+    // Skip thắng sau ~1–2s tổng thời gian (cộng 850ms flash Success của engine.js)
+    const skipDelayMs = randomRange(250, 1100);
+    ctx.setTimeout(() => {
+      if (typeof MG !== "undefined" && MG._internal?.end) {
+        MG._internal.end(true);
+      }
+    }, skipDelayMs);
   },
 
   skillcheck(ctx) {

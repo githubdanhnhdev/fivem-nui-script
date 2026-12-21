@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tài Liệu Đồ Bẩn, Giá Tiền Bẩn &amp; Vị Trí Làm Bẩn - Happy City</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elev: #111827;
+      --bg-card: #161f33;
+      --bg-hover: #1e293b;
+      --border: #26334d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.14);
+      --code-bg: #0f172a;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.12);
+      --code-bg: #e2e8f0;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--accent);
+      letter-spacing: 0.2px;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .nav-group-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 6px 8px 4px;
+      font-weight: 700;
+    }
+
+    .nav a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.87rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav a.sub {
+      padding-left: 22px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .nav a:hover {
+      background: var(--bg-hover);
+      color: var(--accent);
+    }
+
+    .sidebar-actions {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-hover);
+    }
+
+    /* Main Content */
+    .main {
+      padding: 28px 36px 64px;
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, var(--bg-card), var(--bg-elev));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+    .hero h2 {
+      margin: 0 0 8px;
+      font-size: 1.55rem;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Sticky search toolbar */
+    .toolbar {
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .search-input {
+      flex: 1 1 260px;
+      background: var(--code-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-count {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Callouts */
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 16px;
+      margin: 14px 0 18px;
+      font-size: 0.9rem;
+    }
+    .callout.important { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.tip { border-left-color: var(--green); background: var(--green-soft); }
+    .callout ul { margin: 6px 0 0; padding-left: 18px; }
+
+    /* Sections & Cards */
+    section.card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    section.card h2 {
+      margin: 0 0 12px;
+      font-size: 1.25rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    section.card h3 {
+      margin: 20px 0 10px;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+    section.card h4 {
+      margin: 16px 0 8px;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 10px 0 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-hover);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-hover); }
+    .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; white-space: nowrap; }
+    .price { color: var(--amber); font-weight: 700; }
+
+    code {
+      font-family: Consolas, "Cascadia Code", monospace;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.83em;
+      border: 1px solid var(--border);
+    }
+    code.coord {
+      cursor: pointer;
+      color: var(--accent);
+      display: inline-block;
+      margin: 1px 0;
+    }
+    code.coord:hover {
+      border-color: var(--accent);
+      filter: brightness(1.12);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.on { background: var(--green-soft); color: var(--green); }
+    .badge.off { background: var(--red-soft); color: var(--red); }
+    .badge.warn { background: var(--amber-soft); color: var(--amber); }
+    .badge.rare { background: var(--purple-soft); color: var(--purple); }
+    .badge.common { background: var(--accent-soft); color: var(--accent); }
+
+    details {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-top: 12px;
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .coord-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .coord-list { margin: 6px 0 0; padding-left: 18px; }
+    .coord-list li { margin: 4px 0; }
+
+    .item-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .hidden-row { display: none !important; }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--green);
+      color: #06281e;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 999;
+      font-size: 0.88rem;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .main { padding: 18px 14px 48px; }
+    }
+
+    @media print {
+      body { background: #fff; color: #000; }
+      .sidebar, .toolbar, .toast { display: none !important; }
+      .layout { display: block; }
+      .main { max-width: 100%; padding: 0; }
+      section.card, .hero { box-shadow: none; break-inside: avoid; border-color: #ccc; }
+      details { open: true; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>🕶️ HAPPY CITY - ĐỒ BẨN</h1>
+        <p>Bảng giá &amp; vị trí phi pháp (Client Dump)</p>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-group-title">Tổng quan</div>
+        <a href="#sec-lock">1. Cơ chế &amp; Luật khóa (kh_illegallock)</a>
+
+        <div class="nav-group-title">Bảng giá tiền bẩn</div>
+        <a href="#sec-choden" class="sub">2.1. Chợ Đen (kh_shop - illegal)</a>
+        <a href="#sec-bancho" class="sub">2.2. Bán Chó (kh_tromcho)</a>
+        <a href="#sec-gocpho" class="sub">2.3. Bán Ma Túy Góc Phố</a>
+        <a href="#sec-phivu" class="sub">2.4. Hoạt động &amp; 0r-illegalpack</a>
+        <a href="#sec-items" class="sub">2.5. Item rarity = "black" khác</a>
+
+        <div class="nav-group-title">Vị trí &amp; Tọa độ</div>
+        <a href="#sec-loc-shop" class="sub">3.1. Shop &amp; Bàn chế tạo bẩn</a>
+        <a href="#sec-loc-wash" class="sub">3.2. Rửa tiền &amp; Đổi tiền bẩn</a>
+        <a href="#sec-loc-jobs" class="sub">3.3. Gỗ/Vàng lậu, Chó, Mộ...</a>
+        <a href="#sec-loc-pack" class="sub">3.4. Hệ thống 0r-illegalpack</a>
+      </nav>
+
+      <div class="sidebar-actions">
+        <button class="btn" id="themeBtn" type="button">☀️ Sáng / Tối</button>
+        <button class="btn" onclick="window.print()" type="button">🖨️ In / PDF</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="hero">
+        <h2>🕶️ Tài Liệu Đồ Bẩn, Giá Tiền Bẩn &amp; Vị Trí Làm Bẩn</h2>
+        <p>
+          Tổng hợp từ resource dump <code>116.107.14.21.30120</code>.
+          Mẹo: <strong>Bấm vào bất kỳ tọa độ màu xanh nào</strong> để copy nhanh vào clipboard.
+        </p>
+        <div class="callout" style="margin-bottom:0; margin-top:12px;">
+          Một số script nhận tọa độ hoặc phần thưởng từ <strong>server</strong> (<code>kh_doitienban</code>,
+          <code>kh_tromsieuxe</code>, <code>kh_mailrobbery</code>, giá mỗi cọc tiền <code>kh_atmrobbery</code>,
+          bác sĩ/bảo kê <code>kh_gang</code>) nên không hiện chi tiết trong dump client.
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="search"
+          placeholder="🔍 Tìm nhanh theo tên đồ, mã item (vd: vanglau, tramlau, diamond), tọa độ, nghề..."
+        />
+        <span class="search-count" id="searchCount">Đang hiển thị toàn bộ</span>
+        <button class="btn" id="clearSearchBtn" type="button">Xóa lọc</button>
+      </div>
+
+      <!-- SECTION 1 -->
+      <section class="card" id="sec-lock">
+        <h2>1. Cơ Chế Chung &amp; Giới Hạn Phi Pháp (<code>kh_illegallock</code>)</h2>
+        <div class="callout important">
+          <ul>
+            <li>Khóa chung <code>kh_illegallock</code> đang bật (<code>enabled = true</code>, <code>cooldownFrom = 'start'</code>).</li>
+            <li>Các nghề đánh dấu <strong>Có giới hạn</strong> bị tính vào hạn mức số vụ chạy cùng lúc theo cảnh sát on-duty (<code>policePerCrime = 3</code>).</li>
+            <li>Lệnh HUD trong game: gõ <code>/phiphap</code> để bật/tắt, nhấn <code>PgDn</code> (hoặc <code>/phiphapall</code>) để mở rộng danh sách.</li>
+          </ul>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã nghề</th>
+                <th>Hoạt động</th>
+                <th class="center">Trạng thái</th>
+                <th class="num">Cảnh sát tối thiểu</th>
+                <th class="num">Cooldown chung</th>
+                <th class="num">Thời gian tối đa</th>
+                <th class="center">Giới hạn số vụ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>golau</code></td><td>Gỗ lậu</td><td class="center"><span class="badge on">Bật</span></td><td class="num">4</td><td class="num">0 phút</td><td class="num">10 phút</td><td class="center">Không</td></tr>
+              <tr><td><code>vanglau</code></td><td>Vàng lậu</td><td class="center"><span class="badge on">Bật</span></td><td class="num">4</td><td class="num">0 phút</td><td class="num">10 phút</td><td class="center">Không</td></tr>
+              <tr><td><code>tromcho</code></td><td>Trộm chó</td><td class="center"><span class="badge on">Bật</span></td><td class="num">4</td><td class="num">30 phút</td><td class="num">15 phút</td><td class="center">Không</td></tr>
+              <tr><td><code>trommo</code></td><td>Trộm mộ</td><td class="center"><span class="badge on">Bật</span></td><td class="num">3</td><td class="num">40 phút</td><td class="num">10 phút</td><td class="center">Không</td></tr>
+              <tr><td><code>meter</code></td><td>Cạy đồng hồ đỗ xe</td><td class="center"><span class="badge on">Bật</span></td><td class="num">3</td><td class="num">10 phút</td><td class="num">5 phút</td><td class="center">Không</td></tr>
+              <tr><td><code>mail</code></td><td>Cạy hòm thư</td><td class="center"><span class="badge on">Bật</span></td><td class="num">3</td><td class="num">20 phút</td><td class="num">5 phút</td><td class="center">Không</td></tr>
+              <tr><td><code>atm</code></td><td>Cướp ATM</td><td class="center"><span class="badge on">Bật</span></td><td class="num">5</td><td class="num">50 phút</td><td class="num">10 phút</td><td class="center"><span class="badge warn">Có</span></td></tr>
+              <tr><td><code>tromsieuxe</code></td><td>Trộm siêu xe</td><td class="center"><span class="badge on">Bật</span></td><td class="num">5</td><td class="num">60 phút</td><td class="num">45 phút</td><td class="center"><span class="badge warn">Có</span></td></tr>
+              <tr><td><code>doitienban</code></td><td>Đổi tiền bẩn</td><td class="center"><span class="badge on">Bật</span></td><td class="num">0</td><td class="num">0 phút</td><td class="num">5 phút</td><td class="center">Không</td></tr>
+              <tr><td><code>pickpocket</code></td><td>Móc túi</td><td class="center"><span class="badge on">Bật</span></td><td class="num">0</td><td class="num">0 phút</td><td class="num">2 phút</td><td class="center">Không</td></tr>
+              <tr><td><code>store</code></td><td>Cướp tạp hóa</td><td class="center"><span class="badge off">Tắt</span></td><td class="num">5</td><td class="num">70 phút</td><td class="num">10 phút</td><td class="center"><span class="badge warn">Có</span></td></tr>
+              <tr><td><code>houserob</code></td><td>Trộm nhà</td><td class="center"><span class="badge off">Tắt</span></td><td class="num">5</td><td class="num">90 phút</td><td class="num">20 phút</td><td class="center"><span class="badge warn">Có</span></td></tr>
+              <tr><td><code>chopshop</code></td><td>Rã xe</td><td class="center"><span class="badge off">Tắt</span></td><td class="num">5</td><td class="num">80 phút</td><td class="num">30 phút</td><td class="center"><span class="badge warn">Có</span></td></tr>
+              <tr><td><code>weed_shipment</code></td><td>Chuyến hàng cần sa</td><td class="center"><span class="badge off">Tắt</span></td><td class="num">0</td><td class="num">10 phút</td><td class="num">60 phút</td><td class="center"><span class="badge warn">Có</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="card" id="sec-choden">
+        <h2>2. Bảng Giá Đồ Bẩn (<code>black_money</code>)</h2>
+
+        <h3>2.1. Chợ Đen (<code>kh_shop</code> — Shop <code>illegal</code>)</h3>
+        <div class="callout tip">
+          <ul>
+            <li><strong>Tiền nhận</strong>: <code>black_money</code> (tiền bẩn).</li>
+            <li><strong>Giờ NPC xuất hiện</strong>: <strong>00:00 – 05:00</strong> (<code>nightOnly = true</code>), ẩn Blip trên bản đồ.</li>
+            <li><strong>Biến động giá</strong>: nhảy ngẫu nhiên <strong>50% – 130%</strong> giá gốc mỗi <strong>5 – 10 phút</strong>.</li>
+            <li><strong>Bảo hộ giá sàn</strong>: Nếu món nào giảm dưới <strong>100%</strong> giá gốc <strong>2 chu kỳ liên tiếp</strong>, chu kỳ thứ 3 bị ép tăng từ <strong>100% trở lên</strong>.</li>
+          </ul>
+        </div>
+
+        <h4>A. Khai thác lậu (<code>kh_golau</code>, <code>kh_vanglau</code>)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Item ID</th><th>Tên vật phẩm</th><th class="num">Giá gốc</th><th class="num">Dao động (50%–130%)</th><th>Ghi chú</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>tramlau</code></td><td>Trầm lậu</td><td class="num price">10.000</td><td class="num">5.000 – 13.000</td><td>Chặt gỗ lậu (1h–5h, tỷ lệ thành công 60%)</td></tr>
+              <tr><td><code>vanglau</code></td><td>Vàng lậu</td><td class="num price">10.000</td><td class="num">5.000 – 13.000</td><td>Đào vàng lậu (1h–5h, tỷ lệ thành công 60%)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>B. Trộm mộ (<code>kh_trommo</code> — 46,64% không trúng đồ, cần <code>shovel</code> gãy 30%)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Item ID</th><th>Tên vật phẩm</th><th class="center">Độ hiếm</th><th class="num">Tỷ lệ rơi</th><th class="num">Giá gốc Chợ Đen</th><th class="num">Dao động (50%–130%)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>cursed_skull</code></td><td>Hộp sọ bị nguyền</td><td class="center"><span class="badge off">cursed</span></td><td class="num">0,08%</td><td class="num price">15.000</td><td class="num">7.500 – 19.500</td></tr>
+              <tr><td><code>ancient_artifact</code></td><td>Cổ vật</td><td class="center"><span class="badge warn">legendary</span></td><td class="num">0,12%</td><td class="num price">10.000</td><td class="num">5.000 – 13.000</td></tr>
+              <tr><td><code>gold_necklace</code></td><td>Dây chuyền vàng</td><td class="center"><span class="badge rare">epic</span></td><td class="num">0,40%</td><td class="num price">8.000</td><td class="num">4.000 – 10.400</td></tr>
+              <tr><td><code>old_weapon</code></td><td>Vũ khí cổ</td><td class="center"><span class="badge rare">rare</span></td><td class="num">0,70%</td><td class="num price">7.000</td><td class="num">3.500 – 9.100</td></tr>
+              <tr><td><code>diamond</code></td><td>Kim cương</td><td class="center"><span class="badge rare">epic</span></td><td class="num">0,26%</td><td class="num price">6.000</td><td class="num">3.000 – 7.800</td></tr>
+              <tr><td><code>emerald</code></td><td>Ngọc lục bảo</td><td class="center"><span class="badge rare">rare</span></td><td class="num">0,80%</td><td class="num price">5.000</td><td class="num">2.500 – 6.500</td></tr>
+              <tr><td><code>ruby</code></td><td>Hồng ngọc</td><td class="center"><span class="badge rare">rare</span></td><td class="num">0,80%</td><td class="num price">4.000</td><td class="num">2.000 – 5.200</td></tr>
+              <tr><td><code>old_ring</code></td><td>Nhẫn cũ</td><td class="center"><span class="badge on">uncommon</span></td><td class="num">16,20%</td><td class="num price">2.000</td><td class="num">1.000 – 2.600</td></tr>
+              <tr><td><code>silver_coin</code></td><td>Đồng bạc cổ</td><td class="center"><span class="badge on">uncommon</span></td><td class="num">3,10%</td><td class="num price">1.000</td><td class="num">500 – 1.300</td></tr>
+              <tr><td><code>bone</code></td><td>Xương</td><td class="center"><span class="badge common">common</span></td><td class="num">30,90%</td><td class="num price">200</td><td class="num">100 – 260</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>C. Trang sức &amp; Đồ điện tử trộm nhà</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Item ID</th><th>Tên vật phẩm</th><th class="num">Giá gốc</th><th class="num">Dao động (50%–130%)</th><th>Ghi chú</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>diamond_ring</code></td><td>Nhẫn kim cương</td><td class="num price">20.000</td><td class="num">10.000 – 26.000</td><td></td></tr>
+              <tr><td><code>10kgoldchain</code></td><td>Dây chuyền vàng 10K</td><td class="num price">15.000</td><td class="num">7.500 – 19.500</td><td></td></tr>
+              <tr><td><code>goldchain</code></td><td>Thỏi vàng</td><td class="num price">10.000</td><td class="num">5.000 – 13.000</td><td></td></tr>
+              <tr><td><code>rolex</code></td><td>Đồng hồ</td><td class="num price">10.000</td><td class="num">5.000 – 13.000</td><td></td></tr>
+              <tr><td><code>goldbar</code></td><td>Dây chuyền vàng</td><td class="num price">10.000</td><td class="num">5.000 – 13.000</td><td></td></tr>
+              <tr><td><code>small_tv</code></td><td>Ti vi nhỏ</td><td class="num price">8.000</td><td class="num">4.000 – 10.400</td><td></td></tr>
+              <tr><td><code>microwave</code></td><td>Lò vi sóng</td><td class="num price">6.000</td><td class="num">3.000 – 7.800</td><td></td></tr>
+              <tr><td><code>toaster</code></td><td>Máy nướng bánh</td><td class="num price">4.000</td><td class="num">2.000 – 5.200</td><td></td></tr>
+              <tr><td><code>stolen_battery</code></td><td>Pin điện gió đã trộm</td><td class="num">(15.000)</td><td class="num">—</td><td><span class="badge off">Đang comment tắt</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>D. Phụ tùng rã xe</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Item ID</th><th>Tên vật phẩm</th><th class="num">Giá gốc</th><th class="num">Dao động (50%–130%)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>radiator</code></td><td>Bộ Tản Nhiệt Ô Tô</td><td class="num price">8.000</td><td class="num">4.000 – 10.400</td></tr>
+              <tr><td><code>trunk</code></td><td>Cốp Xe Ô Tô</td><td class="num price">4.000</td><td class="num">2.000 – 5.200</td></tr>
+              <tr><td><code>car_door</code></td><td>Cửa Xe Ô Tô</td><td class="num price">3.000</td><td class="num">1.500 – 3.900</td></tr>
+              <tr><td><code>car_wheel</code></td><td>Bánh Xe Ô Tô</td><td class="num price">1.000</td><td class="num">500 – 1.300</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>E. Cần sa thành phẩm (<code>kh_weed</code>) &amp; Hàng phi vụ (<code>0r-illegalpack</code>)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Item ID</th><th>Tên vật phẩm</th><th class="num">Giá gốc</th><th class="num">Dao động (50%–130%)</th><th>Ghi chú</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>copperwire</code></td><td>Dây Đồng</td><td class="num price">500</td><td class="num">250 – 650</td><td>Rớt từ túi cướp <code>bag_snatch</code></td></tr>
+              <tr><td><code>moonshine</code></td><td>Rượu Lậu</td><td class="num price">300</td><td class="num">150 – 390</td><td>Nấu trong phi vụ <code>moonshine</code></td></tr>
+              <tr><td><code>joint_exotic_weed</code></td><td>Điếu Exotic</td><td class="num price">260</td><td class="num">130 – 338</td><td>Cuốn từ búp Exotic (<code>kh_weed</code>)</td></tr>
+              <tr><td><code>joint_purple_palm_tree_delight</code></td><td>Điếu Purple Palm Tree Delight</td><td class="num price">240</td><td class="num">120 – 312</td><td>Cuốn từ búp Purple Palm (<code>kh_weed</code>)</td></tr>
+              <tr><td><code>joint_hybrid</code></td><td>Điếu Hybrid</td><td class="num price">220</td><td class="num">110 – 286</td><td>Cuốn từ búp Hybrid (<code>kh_weed</code>)</td></tr>
+              <tr><td><code>joint_skunk</code></td><td>Điếu Skunk</td><td class="num price">200</td><td class="num">100 – 260</td><td>Cuốn từ búp Skunk (<code>kh_weed</code>)</td></tr>
+              <tr><td><code>joint_purple_runtz</code></td><td>Điếu Purple Runtz</td><td class="num price">180</td><td class="num">90 – 234</td><td>Cuốn từ búp Purple Runtz (<code>kh_weed</code>)</td></tr>
+              <tr><td><code>rolled_weed</code></td><td>Cần Sa Cuốn</td><td class="num price">150</td><td class="num">75 – 195</td><td>Cuốn từ <code>weed_job</code></td></tr>
+              <tr><td><code>scrapmetal</code></td><td>Phế Liệu Kim Loại</td><td class="num price">100</td><td class="num">50 – 130</td><td>Từ túi cướp / lặn biển</td></tr>
+              <tr><td><code>blunt_exotic_weed</code></td><td>Xì gà Exotic</td><td class="num price">520</td><td class="num">260 – 676</td><td><span class="badge warn">Chưa có công thức cuốn</span></td></tr>
+              <tr><td><code>blunt_purple_palm_tree_delight</code></td><td>Xì gà Purple Palm</td><td class="num price">480</td><td class="num">240 – 624</td><td><span class="badge warn">Chưa có công thức cuốn</span></td></tr>
+              <tr><td><code>blunt_hybrid</code></td><td>Xì gà Hybrid</td><td class="num price">440</td><td class="num">220 – 572</td><td><span class="badge warn">Chưa có công thức cuốn</span></td></tr>
+              <tr><td><code>blunt_skunk</code></td><td>Xì gà Skunk</td><td class="num price">400</td><td class="num">200 – 520</td><td><span class="badge warn">Chưa có công thức cuốn</span></td></tr>
+              <tr><td><code>blunt_purple_runtz</code></td><td>Xì gà Purple Runtz</td><td class="num price">360</td><td class="num">180 – 468</td><td><span class="badge warn">Chưa có công thức cuốn</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-bancho">2.2. Bán Chó (<code>kh_tromcho</code>)</h3>
+        <p style="color:var(--muted); margin-top:0;">
+          Trả tiền bẩn (<code>tienban</code>), giá <strong>cố định</strong>. Khung giờ trộm chó: <strong>20:00 – 05:00</strong>, tối đa 3 con/lượt (cooldown 15 phút), dùng <code>xichcho</code> hoặc <code>thonglong</code> (trên mô tô class 8).
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Model Ped</th><th>Tên gợi nhớ</th><th class="num">Giá tiền bẩn / con</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>a_c_westy</code></td><td>Westy</td><td class="num price">17.000</td></tr>
+              <tr><td><code>a_c_shepherd</code></td><td>Shepherd (Becgie)</td><td class="num price">16.000</td></tr>
+              <tr><td><code>a_c_rottweiler</code></td><td>Rottweiler</td><td class="num price">15.000</td></tr>
+              <tr><td><code>a_c_retriever</code></td><td>Retriever</td><td class="num price">14.000</td></tr>
+              <tr><td><code>a_c_pug</code></td><td>Pug</td><td class="num price">13.000</td></tr>
+              <tr><td><code>a_c_poodle</code></td><td>Poodle</td><td class="num price">12.000</td></tr>
+              <tr><td><code>a_c_husky</code></td><td>Husky</td><td class="num price">11.000</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-gocpho">2.3. Bán Ma Túy Góc Phố (<code>corner_deal</code>)</h3>
+        <p style="color:var(--muted); margin-top:0;">Trả <code>black_money</code>, mỗi lượt khách hỏi mua <strong>1 – 3 gói</strong>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Item ID</th><th>Tên vật phẩm</th><th class="num">Giá tiền bẩn / 1 gói</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>packed_meth</code></td><td>Gói Meth</td><td class="num price">25 – 400</td></tr>
+              <tr><td><code>packed_weed</code></td><td>Gói Cần Sa</td><td class="num price">25 – 400</td></tr>
+              <tr><td><code>packed_coke</code></td><td>Gói Cocaine</td><td class="num price">25 – 400</td></tr>
+              <tr><td><code>rolled_weed</code></td><td>Cần Sa Cuốn</td><td class="num price">25 – 400</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-phivu">2.4. Hoạt Động &amp; Phi Vụ Trả Thẳng Tiền Bẩn</h3>
+        <h4>A. Hoạt động ngoài <code>0r-illegalpack</code></h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Hoạt động</th><th>Resource</th><th class="num">Thưởng <code>black_money</code></th><th>Yêu cầu / Ghi chú</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Cạy đồng hồ đỗ xe</td><td><code>kh_meterrobbery</code></td><td class="num price">11.500 – 15.500</td><td>Cần <code>lockpick</code>, progress 60s</td></tr>
+              <tr><td>Cướp ATM</td><td><code>kh_atmrobbery</code></td><td class="num price">10 cọc (<code>dirty</code>)</td><td>Cần <code>drillatm</code> để khoan; giá mỗi cọc ở server</td></tr>
+              <tr><td>Hòm thính Clan</td><td><code>kh_gang</code></td><td class="num price">10.000 – 50.000</td><td>+ vật phẩm ngẫu nhiên, chu kỳ 1–5 giờ</td></tr>
+              <tr><td>Cạy hòm thư</td><td><code>kh_mailrobbery</code></td><td class="num">(server)</td><td>Dùng <code>WEAPON_CROWBAR</code> (<code>enableLockpick = false</code>)</td></tr>
+              <tr><td>Trộm siêu xe</td><td><code>kh_tromsieuxe</code></td><td class="num">(server)</td><td>Nhận tại NPC &amp; trả <code>heist_papers</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>B. Phi vụ Máy Tính Bảng Đen (<code>0r-illegalpack</code> — <code>illegal_tablet</code>)</h4>
+        <p style="color:var(--muted); margin-top:0;"><code>Config.RequirePoliceCheck = false</code> đang tắt check cảnh sát riêng trong <code>0r-illegalpack</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th class="num">Cấp</th><th>Mã phi vụ</th><th>Tên phi vụ</th><th class="center">Trạng thái</th><th class="num">Thưởng <code>black_money</code></th><th>Đồ phụ / Ghi chú</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">1</td><td><code>counterfeit_money</code></td><td>Tiền giả</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">8.000 – 10.000</td><td>Cắt cuối ra thêm <code>black_money</code> x16; 40% rớt <code>plant_spray</code></td></tr>
+              <tr><td class="num">2</td><td><code>money_laundering</code></td><td>Rửa tiền</td><td class="center"><span class="badge on">Bật</span></td><td class="num">0 (đổi 1:1)</td><td>Đổi <code>black_money</code> → tiền mặt (tối đa 10.000/lần); 40% rớt <code>plant_spray</code></td></tr>
+              <tr><td class="num">3</td><td><code>weed_job</code></td><td>Cần sa</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">9.000 – 11.000</td><td>Chế <code>rolled_weed</code>/<code>packed_weed</code>; 40% rớt <code>ammonia</code>, <code>sacid</code></td></tr>
+              <tr><td class="num">4</td><td><code>meth_job</code></td><td>Nấu Meth</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">9.500 – 11.500</td><td>Chế <code>packed_meth</code>; 40% rớt <code>powdered_milk</code></td></tr>
+              <tr><td class="num">5</td><td><code>cocaine_job</code></td><td>Cocaine</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">10.000 – 12.000</td><td>Chế <code>packed_coke</code>; 40% rớt <code>weapon_crowbar</code></td></tr>
+              <tr><td class="num">6</td><td><code>corner_deal</code></td><td>Bán góc phố</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">10.500 – 12.500</td><td>Cộng thêm tiền bán gói; 40% rớt <code>weapon_crowbar</code></td></tr>
+              <tr><td class="num">7</td><td><code>bag_snatch</code></td><td>Cướp giật</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">11.000 – 13.000</td><td>Túi quân sự rớt 100–300 / 500–1.500 <code>black_money</code>; 40% rớt <code>WEAPON_DIGISCANNER</code></td></tr>
+              <tr><td class="num">8</td><td><code>npc_boxing</code></td><td>Đấm bốc NPC</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">12.000</td><td>40% rớt <code>WEAPON_DIGISCANNER</code></td></tr>
+              <tr><td class="num">9</td><td><code>chop_shop</code></td><td>Tiệm rã xe</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">16.000</td><td>Cần <code>WEAPON_DIGISCANNER</code></td></tr>
+              <tr><td class="num">—</td><td><code>diving</code></td><td>Lặn biển</td><td class="center"><span class="badge off">Tắt</span></td><td class="num">(17.000)</td><td><code>enabled = false</code></td></tr>
+              <tr><td class="num">10</td><td><code>illegal_delivery</code></td><td>Giao hàng lậu</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">17.500</td><td>40% rớt <code>moonshine_pack</code></td></tr>
+              <tr><td class="num">11</td><td><code>gun_smuggling</code></td><td>Buôn lậu súng</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">18.500</td><td>80% rớt <code>moonshine_still</code></td></tr>
+              <tr><td class="num">12</td><td><code>moonshine</code></td><td>Rượu lậu</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">20.000</td><td>40% rớt <code>blank_card</code>, <code>atm_hack_device</code></td></tr>
+              <tr><td class="num">13</td><td><code>fraud</code></td><td>Lừa đảo</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">22.500</td><td>Cần <code>atm_hack_device</code>, <code>blank_card</code>, <code>fake_credit_card</code>; 40% rớt <code>lockpick</code></td></tr>
+              <tr><td class="num">14</td><td><code>chicken_kidnapping</code></td><td>Buôn lậu động vật</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">25.000</td><td>40% rớt <code>lockpick</code></td></tr>
+              <tr><td class="num">15</td><td><code>plane_drug_delivery</code></td><td>Giao ma túy máy bay</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">28.000</td><td>40% rớt <code>lockpick</code></td></tr>
+              <tr><td class="num">16</td><td><code>car_theft</code></td><td>Trộm ô tô</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">30.000</td><td>Cần <code>lockpick</code></td></tr>
+              <tr><td class="num">17</td><td><code>container_heli</code></td><td>Vận chuyển Container</td><td class="center"><span class="badge on">Bật</span></td><td class="num price">35.000</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-items">2.5. Các Item <code>rarity = "black"</code> Khác Trong Túi Đồ</h3>
+        <p style="color:var(--muted); margin-top:0;">Các item dùng làm công cụ, nguyên liệu hoặc giao dịch Chợ Đen Clan (<code>kh_gang</code> đang dùng tiền ngân hàng trừ khi bật <code>useDirtyMoney = true</code>):</p>
+        <div class="item-pills">
+          <code>black_money</code> <code>moneybag</code> <code>cryptostick</code> <code>heist_papers</code> <code>treasure_map</code>
+          <code>fake_credit_card</code> <code>blank_card</code> <code>money_sheet</code> <code>uncutted_money</code> <code>cutted_money</code>
+          <code>lockpick</code> <code>advancedlockpick</code> <code>advancedlockpickcraft</code> <code>drillatm</code> <code>drillcraft</code>
+          <code>shovel</code> <code>xichcho</code> <code>thonglong</code> <code>wire_cutter</code> <code>screwdriverset</code>
+          <code>gatecrack</code> <code>trojan_usb</code> <code>black_usb</code> <code>thermite</code> <code>security_card_01</code>
+          <code>security_card_02</code> <code>labkey</code> <code>anchor</code> <code>atm_hack_device</code> <code>illegal_tablet</code>
+          <code>rope</code> <code>crime_bag</code> <code>spy_binoculars</code> <code>spy_gps</code> <code>spy_cam</code>
+          <code>spy_motionsensor</code> <code>spy_cam_terminal</code> <code>iphone</code> <code>laptop</code> <code>tabletrob</code>
+          <code>samsungphone</code> <code>stolen_battery</code> <code>airdrop_crate</code> <code>weed_brick</code> <code>coke_brick</code>
+          <code>xtcbaggy</code> <code>crack_baggy</code> <code>cokebaggy</code> <code>cocaine</code> <code>meth</code>
+          <code>weed</code> <code>purple_runtz_bud</code> <code>skunk_bud</code> <code>hybrid_bud</code> <code>exotic_bud</code>
+          <code>ammonia</code> <code>sacid</code> <code>powdered_milk</code> <code>plant_spray</code> <code>moonshine_still</code>
+          <code>moonshine_pack</code> <code>old_corn</code> <code>old_fruit</code> <code>tap_water</code> <code>stolen_bag</code>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section class="card" id="sec-loc-shop">
+        <h2>3. Toàn Bộ Vị Trí Làm Bẩn &amp; Tọa Độ</h2>
+
+        <h3>3.1. Shop Đồ Bẩn, Bàn Chế Tạo &amp; Vật Tư</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Địa điểm</th><th>Tọa độ (bấm để copy)</th><th>Giờ hoạt động / Điều kiện</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Chợ Đen (<code>illegal</code>)</strong> — Bán đồ bẩn nhận <code>black_money</code></td>
+                <td><code class="coord">-216.7476, -2650.5457, 6.0003</code> (h: 168.42)</td>
+                <td><strong>00:00 – 05:00</strong> (<code>nightOnly</code>), ẩn Blip</td>
+              </tr>
+              <tr>
+                <td><strong>Bàn chế tạo đồ bẩn (<code>chetaodoban</code>)</strong> — Xẻng, lockpick, khoan ATM, xích chó, thòng lọng</td>
+                <td><code class="coord">2873.4596, 1484.5956, 15.4901</code> (h: 75.71)</td>
+                <td>Mọi lúc, dùng Target, ẩn Blip</td>
+              </tr>
+              <tr>
+                <td><strong>Smoke on the Water</strong> — Đồ trồng &amp; cuốn cần sa</td>
+                <td><code class="coord">-1172.1800, -1571.7700, 3.6600</code> (h: 305.00)</td>
+                <td>Khu Vespucci</td>
+              </tr>
+              <tr>
+                <td><strong>Vật tư nhà thầu (<code>smokeonthewater_contractor</code>)</strong> — Chậu &amp; bàn chế biến cần</td>
+                <td><code class="coord">-1227.5600, -1406.1000, 3.1800</code> (h: 305.00)</td>
+                <td>Cần đủ loyalty <code>kh_weed</code>, ẩn Blip</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-loc-wash">3.2. Rửa Tiền &amp; Đổi Tiền Bẩn</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Hệ thống</th><th>Điểm</th><th>Tọa độ (bấm để copy)</th><th>Ghi chú</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Rửa tiền (<code>0r-illegalpack</code>)</strong></td>
+                <td>Cửa vào MLO Lab</td>
+                <td><code class="coord">198.9336, 2459.0754, 55.6908</code></td>
+                <td>Cửa chung vào các phòng lab MLO</td>
+              </tr>
+              <tr>
+                <td><strong>Rửa tiền (<code>0r-illegalpack</code>)</strong></td>
+                <td>Máy rửa trong Lab</td>
+                <td><code class="coord">1122.51, -3194.5, -40.4</code><br><code class="coord">1125.55, -3194.5, -40.4</code></td>
+                <td>Phí config chung: 10%, tối đa 10.000/lần</td>
+              </tr>
+              <tr>
+                <td><strong>Rửa tiền Clan (<code>kh_gang</code>)</strong></td>
+                <td>NPC nhận việc &amp; xe <code>boxville4</code></td>
+                <td>NPC: <code class="coord">78.8508, 112.5588, 80.1682</code><br>Xe: <code class="coord">68.4445, 119.2293, 79.1232</code></td>
+                <td><span class="badge off">Disable = true mặc định</span> (20.000/điểm, thuế 15%)</td>
+              </tr>
+              <tr><td><strong>Rửa tiền Clan (<code>kh_gang</code>)</strong></td><td>Điểm dừng 1</td><td><code class="coord">237.7540, 22.6503, 82.6137</code></td><td></td></tr>
+              <tr><td><strong>Rửa tiền Clan (<code>kh_gang</code>)</strong></td><td>Điểm dừng 2</td><td><code class="coord">-77.5555, -1200.6666, 26.6352</code></td><td></td></tr>
+              <tr><td><strong>Rửa tiền Clan (<code>kh_gang</code>)</strong></td><td>Điểm dừng 3</td><td><code class="coord">232.4930, -1771.4315, 27.6610</code></td><td></td></tr>
+              <tr><td><strong>Rửa tiền Clan (<code>kh_gang</code>)</strong></td><td>Điểm dừng 4</td><td><code class="coord">967.5204, -1823.1718, 30.0824</code></td><td></td></tr>
+              <tr><td><strong>Rửa tiền Clan (<code>kh_gang</code>)</strong></td><td>Điểm dừng 5</td><td><code class="coord">947.5532, -1698.1992, 29.0851</code></td><td></td></tr>
+              <tr>
+                <td><strong>Đổi tiền bẩn (<code>kh_doitienban</code>)</strong></td>
+                <td>NPC đổi tiền</td>
+                <td><em>(Lấy từ server)</em></td>
+                <td>Nhận qua <code>kh_doitienban:client:cacheConfig</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-loc-jobs">3.3. Khai Thác Lậu, Trộm Cắp &amp; Nghề Lẻ</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Hoạt động</th><th>Điểm</th><th>Tọa độ (bấm để copy)</th><th>Ghi chú</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Trộm chó (<code>kh_tromcho</code>)</strong></td><td>Khu bắt chó</td><td><code class="coord">-348.782, 484.7171, 113.34</code> (r=200)</td><td>Hoạt động 20:00 – 05:00</td></tr>
+              <tr><td><strong>Bán chó (<code>kh_tromcho</code>)</strong></td><td>NPC thu mua chó</td><td><code class="coord">352.76, -1703.06, 28.45</code> (h: 239.71)</td><td>Trả tiền bẩn, ẩn Blip</td></tr>
+              <tr><td><strong>Gỗ lậu (<code>kh_golau</code>)</strong></td><td>Tâm vùng &amp; 8 cây</td><td><code class="coord">569.23, 4454.12, 99.03</code> (r=100)</td><td>Hoạt động 01:00 – 05:00, cần Rìu</td></tr>
+              <tr><td><strong>Vàng lậu (<code>kh_vanglau</code>)</strong></td><td>Tâm vùng &amp; 8 mỏ</td><td><code class="coord">1892.65, 3265.09, 61.36</code> (r=100)</td><td>Hoạt động 01:00 – 05:00, cần Cuốc</td></tr>
+              <tr><td><strong>Trộm mộ (<code>kh_trommo</code>)</strong></td><td>Nghĩa trang (140+ mộ)</td><td><code class="coord">-1758.35, -201.51, 56.3</code> (vùng -1617..-1806, -125..-309)</td><td>Cần <code>shovel</code></td></tr>
+              <tr><td><strong>Hòm thư &amp; Đồng hồ đỗ xe</strong></td><td>Vùng trung tâm</td><td><code class="coord">17.67, -769.54, 44.22</code> (r=500)</td><td><code>kh_mailrobbery</code> &amp; <code>kh_meterrobbery</code></td></tr>
+              <tr><td><strong>Trộm siêu xe (<code>kh_tromsieuxe</code>)</strong></td><td>NPC nhận việc / trả giấy</td><td><em>(Lấy từ server)</em></td><td>Trả <code>heist_papers</code> tại NPC</td></tr>
+              <tr><td><strong>Bác sĩ phi pháp &amp; Bảo kê</strong></td><td>Các điểm <code>kh_gang</code></td><td><em>(Lấy từ server / DB)</em></td><td>Tạo qua <code>crimeadmin</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details>
+          <summary>📍 Bấm để xem đủ 8 cây Gỗ lậu &amp; 8 mỏ Vàng lậu (bấm tọa độ để copy)</summary>
+          <div class="coord-grid">
+            <div>
+              <strong>🌲 8 cây Gỗ lậu (<code>kh_golau</code>)</strong>
+              <ol class="coord-list">
+                <li><code class="coord">584.0712, 4443.1597, 96.9487</code></li>
+                <li><code class="coord">584.3304, 4463.5986, 107.2174</code></li>
+                <li><code class="coord">559.5789, 4491.4092, 110.7200</code></li>
+                <li><code class="coord">532.2144, 4506.3911, 111.4656</code></li>
+                <li><code class="coord">515.1548, 4488.5166, 112.4949</code></li>
+                <li><code class="coord">535.7990, 4465.1758, 85.6224</code></li>
+                <li><code class="coord">508.8259, 4436.2393, 81.1627</code></li>
+                <li><code class="coord">552.1558, 4445.2700, 86.4562</code></li>
+              </ol>
+            </div>
+            <div>
+              <strong>🪙 8 mỏ Vàng lậu (<code>kh_vanglau</code>)</strong>
+              <ol class="coord-list">
+                <li><code class="coord">1892.0381, 3264.6143, 60.4798</code></li>
+                <li><code class="coord">1895.7996, 3270.9797, 56.8627</code></li>
+                <li><code class="coord">1902.7637, 3259.9607, 48.9771</code></li>
+                <li><code class="coord">1884.4668, 3263.9272, 53.5397</code></li>
+                <li><code class="coord">1905.4722, 3267.0591, 52.3523</code></li>
+                <li><code class="coord">1887.3184, 3280.6550, 49.3670</code></li>
+                <li><code class="coord">1882.3929, 3275.8315, 52.0835</code></li>
+                <li><code class="coord">1888.4398, 3257.2700, 53.1408</code></li>
+              </ol>
+            </div>
+          </div>
+        </details>
+
+        <h3 id="sec-loc-pack">3.4. Hệ Thống Phi Vụ <code>0r-illegalpack</code></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Phi vụ</th><th>Vị trí chính (bấm để copy)</th><th>Điểm phụ / Giao hàng</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Bán góc phố (<code>corner_deal</code>)</strong></td>
+                <td>
+                  Thấp: <code class="coord">2319.5386, 5074.2871, 45.6101</code><br>
+                  Vừa: <code class="coord">59.3743, -1901.7849, 21.6863</code><br>
+                  Cao: <code class="coord">33.8028, 256.6443, 109.6017</code>
+                </td>
+                <td>Bán kính mỗi vùng <code>50.0</code>m</td>
+              </tr>
+              <tr>
+                <td><strong>Tiền giả (<code>counterfeit_money</code>)</strong></td>
+                <td>
+                  Shell 1: <code class="coord">84.04, -1551.96, 29.6</code><br>
+                  Shell 2: <code class="coord">-1083.1752, -1262.0634, 5.5935</code><br>
+                  MLO: <code class="coord">198.9336, 2459.0754, 55.6908</code>
+                </td>
+                <td>Interior: <code class="coord">1121.897, -3195.338, -40.4025</code></td>
+              </tr>
+              <tr>
+                <td><strong>Cần sa (<code>weed_job</code>)</strong></td>
+                <td>
+                  Shell 1: <code class="coord">2566.7854, 4273.9097, 41.9890</code><br>
+                  Shell 2: <code class="coord">1546.7220, 2166.5020, 78.7224</code><br>
+                  MLO: <code class="coord">198.9336, 2459.0754, 55.6908</code>
+                </td>
+                <td>Interior: <code class="coord">1051.491, -3196.536, -39.14842</code></td>
+              </tr>
+              <tr>
+                <td><strong>Nấu Meth (<code>meth_job</code>)</strong></td>
+                <td>
+                  Shell 1: <code class="coord">2200.7668, 3318.1777, 46.9442</code><br>
+                  Shell 2: <code class="coord">1569.6664, -2130.1208, 78.3301</code><br>
+                  Shell 3: <code class="coord">916.6868, 3576.9949, 33.5550</code><br>
+                  MLO: <code class="coord">198.9336, 2459.0754, 55.6908</code>
+                </td>
+                <td>Interior: <code class="coord">1009.5, -3196.6, -38.99682</code></td>
+              </tr>
+              <tr>
+                <td><strong>Cocaine (<code>cocaine_job</code>)</strong></td>
+                <td>
+                  Shell 1: <code class="coord">1002.5323, -1527.9481, 30.8359</code><br>
+                  Shell 2: <code class="coord">173.5297, 2778.8118, 46.0773</code><br>
+                  Shell 3: <code class="coord">2318.8870, 2553.4263, 47.6905</code><br>
+                  MLO: <code class="coord">198.9336, 2459.0754, 55.6908</code>
+                </td>
+                <td>Interior: <code class="coord">1093.6, -3196.6, -38.99841</code></td>
+              </tr>
+              <tr>
+                <td><strong>Rượu lậu (<code>moonshine</code>)</strong></td>
+                <td>
+                  NPC: <code class="coord">283.7112, 6795.4688, 14.6949</code><br>
+                  Khu nấu: <code class="coord">1540.7693, 6335.1919, 24.0742</code>
+                </td>
+                <td>Giao hàng: <code class="coord">-685.9651, 5787.2026, 17.3309</code></td>
+              </tr>
+              <tr>
+                <td><strong>Cướp giật (<code>bag_snatch</code>)</strong></td>
+                <td>
+                  Bãi xe 1: <code class="coord">658.3257, 637.8564, 128.9108</code><br>
+                  Bãi xe 2: <code class="coord">343.2067, 3408.9004, 36.5082</code>
+                </td>
+                <td>
+                  5 điểm giao: <code class="coord">1918.6519, 587.2681, 175.3672</code>,
+                  <code class="coord">1212.0997, 1892.8168, 76.9666</code>,
+                  <code class="coord">774.8378, 2171.1377, 51.3649</code>,
+                  <code class="coord">731.9585, 2575.5059, 74.3219</code>,
+                  <code class="coord">698.4141, 2889.8049, 49.1334</code>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Đấm bốc NPC (<code>npc_boxing</code>)</strong></td>
+                <td>
+                  NPC: <code class="coord">-307.5648, -1623.3242, 30.8488</code><br>
+                  Sàn đấu: <code class="coord">-302.4370, -1641.3625, 32.1851</code>
+                </td>
+                <td>Thắng 2 trận tay không</td>
+              </tr>
+              <tr>
+                <td><strong>Tiệm rã xe (<code>chop_shop</code>)</strong></td>
+                <td>
+                  Lấy xe 1: <code class="coord">-462.2772, 641.7559, 144.1884</code><br>
+                  Lấy xe 2: <code class="coord">-710.04, 643.80, 154.83</code>
+                </td>
+                <td>
+                  Rã xe: <code class="coord">-555.8652, -1684.7043, 19.5</code>,
+                  <code class="coord">-417.9132, -1685.7708, 19.5</code>,
+                  <code class="coord">1741.1049, 3318.3652, 41.2234</code>,
+                  <code class="coord">2350.8103, 3127.9507, 48.2087</code>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Giao hàng lậu (<code>illegal_delivery</code>)</strong></td>
+                <td>
+                  Xe: <code class="coord">-70.67, -2230.22, 7.63</code><br>
+                  Kho hàng: <code class="coord">-84.61, -2231.28, 6.81</code>
+                </td>
+                <td>30 điểm giao rải ở Los Santos &amp; Sandy Shores</td>
+              </tr>
+              <tr>
+                <td><strong>Buôn lậu súng (<code>gun_smuggling</code>)</strong></td>
+                <td>
+                  NPC: <code class="coord">-462.9305, -2748.3926, 5.0002</code><br>
+                  Xe nâng: <code class="coord">-47.54, -2423.39, 5.46</code>
+                </td>
+                <td>
+                  4 điểm giao: <code class="coord">33.3357, -2681.2253, 6.0113</code>,
+                  <code class="coord">666.3427, -2671.6758, 6.0811</code>,
+                  <code class="coord">1012.1072, -2523.0203, 28.3083</code>,
+                  <code class="coord">693.9095, -831.9522, 24.3996</code>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Lừa đảo (<code>fraud</code>)</strong></td>
+                <td>
+                  ATM: <code class="coord">-386.8752, 6046.0938, 31.5017</code><br>
+                  Laptop: <code class="coord">1275.10, -1709.90, 54.50</code>
+                </td>
+                <td>Banker rút tiền: <code class="coord">149.80, -1041.60, 29.58</code></td>
+              </tr>
+              <tr>
+                <td><strong>Buôn lậu động vật (<code>chicken_kidnapping</code>)</strong></td>
+                <td>Trang trại: <code class="coord">1460.0917, 1113.3566, 114.3272</code></td>
+                <td>Xe &amp; giao hàng: <code class="coord">1091.27, 2635.77, 37.80</code></td>
+              </tr>
+              <tr>
+                <td><strong>Giao ma túy máy bay (<code>plane_drug_delivery</code>)</strong></td>
+                <td>
+                  Máy bay 1: <code class="coord">1729.82, 3282.56, 41.90</code><br>
+                  Máy bay 2: <code class="coord">1750.34, 3288.51, 41.91</code>
+                </td>
+                <td>15 điểm thả trên không (80–600m), trả máy bay: <code class="coord">1739.5852, 3283.3594, 41.0973</code></td>
+              </tr>
+              <tr>
+                <td><strong>Trộm ô tô (<code>car_theft</code>)</strong></td>
+                <td>
+                  Lấy xe 1: <code class="coord">2133.2437, 4785.0933, 40.9703</code><br>
+                  Lấy xe 2: <code class="coord">1521.9860, 1718.2043, 110.0154</code>
+                </td>
+                <td>
+                  Giao 1: <code class="coord">1565.26, -2140.47, 76.6312</code><br>
+                  Giao 2: <code class="coord">598.6751, -430.8378, 23.7449</code>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Container trực thăng (<code>container_heli</code>)</strong></td>
+                <td>
+                  Cảng 1: <code class="coord">1114.81, -3142.48, 5.5</code><br>
+                  Cảng 2: <code class="coord">1158.48, -3080.15, 5.5</code>
+                </td>
+                <td>
+                  Giao 1: <code class="coord">2840.8608, -1447.6238, 40.5677</code><br>
+                  Giao 2: <code class="coord">3311.0664, -90.3273, 51.5395</code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Đã copy tọa độ!</div>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      const searchCount = document.getElementById('searchCount');
+      const themeBtn = document.getElementById('themeBtn');
+      const toast = document.getElementById('toast');
+      const allRows = Array.from(document.querySelectorAll('tbody tr'));
+      let toastTimer = null;
+
+      function normalizeVi(str) {
+        return str
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd');
+      }
+
+      function applyFilter() {
+        const q = normalizeVi(searchInput.value.trim());
+        if (!q) {
+          allRows.forEach((tr) => tr.classList.remove('hidden-row'));
+          searchCount.textContent = 'Đang hiển thị toàn bộ (' + allRows.length + ' dòng)';
+          return;
+        }
+        let visible = 0;
+        allRows.forEach((tr) => {
+          const text = normalizeVi(tr.innerText);
+          const match = text.includes(q);
+          tr.classList.toggle('hidden-row', !match);
+          if (match) visible++;
+        });
+        searchCount.textContent = 'Tìm thấy ' + visible + ' / ' + allRows.length + ' dòng';
+      }
+
+      searchInput.addEventListener('input', applyFilter);
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        applyFilter();
+        searchInput.focus();
+      });
+      applyFilter();
+
+      themeBtn.addEventListener('click', () => {
+        document.body.classList.toggle('light');
+      });
+
+      document.querySelectorAll('code.coord').forEach((el) => {
+        el.title = 'Bấm để copy tọa độ';
+        el.addEventListener('click', async () => {
+          const text = el.textContent.trim();
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch (_) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          toast.textContent = 'Đã copy: ' + text;
+          toast.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

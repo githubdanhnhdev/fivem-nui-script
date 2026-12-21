@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tài Liệu Đồ Bẩn, Giá Tiền Bẩn &amp; Vị Trí Làm Bẩn - Happy City</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #0b1120;
@@ -290,12 +291,107 @@
     code.coord {
       cursor: pointer;
       color: var(--accent);
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       margin: 1px 0;
+      transition: border-color 0.15s, background 0.15s;
     }
     code.coord:hover {
       border-color: var(--accent);
-      filter: brightness(1.12);
+      background: var(--accent-soft);
+    }
+    .coord-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin: 2px 4px 2px 0;
+    }
+    .btn-copy-mini {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 0.74rem;
+      line-height: 1.3;
+    }
+    .btn-copy-mini:hover {
+      color: var(--green);
+      border-color: var(--green);
+    }
+
+    /* GTA V Interactive Map Modal */
+    .map-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 1000;
+    }
+    .map-modal.open { display: flex; }
+    .map-dialog {
+      width: min(1160px, 100%);
+      height: min(84vh, 780px);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .map-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .map-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--accent);
+    }
+    .map-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .map-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    #gtaMap {
+      flex: 1 1 auto;
+      width: 100%;
+      background: #0fa8d2;
+    }
+    .map-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--bg-card);
+    }
+    .leaflet-popup-content {
+      color: #0f172a;
+      font-size: 13px;
+      line-height: 1.45;
     }
 
     /* Badges */
@@ -410,6 +506,7 @@
       </nav>
 
       <div class="sidebar-actions">
+        <button class="btn" id="openAllMapBtn" type="button" style="grid-column: 1 / -1; border-color: var(--accent); color: var(--accent);">🗺️ Bản đồ GTA 5 (Tất cả)</button>
         <button class="btn" id="themeBtn" type="button">☀️ Sáng / Tối</button>
         <button class="btn" onclick="window.print()" type="button">🖨️ In / PDF</button>
       </div>
@@ -420,7 +517,7 @@
         <h2>🕶️ Tài Liệu Đồ Bẩn, Giá Tiền Bẩn &amp; Vị Trí Làm Bẩn</h2>
         <p>
           Tổng hợp từ resource dump <code>116.107.14.21.30120</code>.
-          Mẹo: <strong>Bấm vào bất kỳ tọa độ màu xanh nào</strong> để copy nhanh vào clipboard.
+          Mẹo: <strong>Bấm vào tọa độ màu xanh</strong> để mở thẳng trên <strong>Bản đồ GTA 5</strong>, hoặc bấm nút <strong>📋</strong> bên cạnh để copy.
         </p>
         <div class="callout" style="margin-bottom:0; margin-top:12px;">
           Một số script nhận tọa độ hoặc phần thưởng từ <strong>server</strong> (<code>kh_doitienban</code>,
@@ -438,6 +535,7 @@
         />
         <span class="search-count" id="searchCount">Đang hiển thị toàn bộ</span>
         <button class="btn" id="clearSearchBtn" type="button">Xóa lọc</button>
+        <button class="btn" id="openAllMapTopBtn" type="button" style="border-color: var(--accent); color: var(--accent);">🗺️ Mở Map GTA 5</button>
       </div>
 
       <!-- SECTION 1 -->
@@ -990,6 +1088,29 @@
 
   <div class="toast" id="toast">Đã copy tọa độ!</div>
 
+  <div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+    <div class="map-dialog">
+      <div class="map-header">
+        <div>
+          <div class="map-title" id="mapTitle">🗺️ Bản đồ GTA 5</div>
+          <div class="map-sub" id="mapSub">Bấm lên bản đồ để xem tọa độ thực (X, Y) • Chọn lớp Atlas / Vệ tinh / Lưới ở góc phải</div>
+        </div>
+        <div class="map-actions">
+          <button class="btn" id="mapToggleAllBtn" type="button">📍 Hiện tất cả điểm</button>
+          <button class="btn" id="mapCopyCoordBtn" type="button">📋 Copy tọa độ</button>
+          <a class="btn" id="mapOpenTabLink" href="#" target="_blank" rel="noopener" style="text-decoration:none; display:inline-block;">🔗 Mở tab mới</a>
+          <button class="btn" id="mapCloseBtn" type="button" style="border-color: var(--red); color: var(--red);">✕ Đóng</button>
+        </div>
+      </div>
+      <div id="gtaMap"></div>
+      <div class="map-footer">
+        <span id="mapCursorInfo">Chuột trên map: X: — | Y: —</span>
+        <span>Tile API: <code>Trusted-Studios/mapStyles</code> via jsDelivr + Leaflet <code>L.CRS.Simple</code></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     (function () {
       const searchInput = document.getElementById('searchInput');
@@ -999,6 +1120,27 @@
       const toast = document.getElementById('toast');
       const allRows = Array.from(document.querySelectorAll('tbody tr'));
       let toastTimer = null;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 1900);
+      }
+
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast('Đã copy: ' + text);
+      }
 
       function normalizeVi(str) {
         return str
@@ -1037,26 +1179,224 @@
         document.body.classList.toggle('light');
       });
 
-      document.querySelectorAll('code.coord').forEach((el) => {
-        el.title = 'Bấm để copy tọa độ';
-        el.addEventListener('click', async () => {
-          const text = el.textContent.trim();
-          try {
-            await navigator.clipboard.writeText(text);
-          } catch (_) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
+      // --- GTA 5 Interactive Map (Leaflet + Trusted-Studios/mapStyles CDN) ---
+      const mapModal = document.getElementById('mapModal');
+      const mapTitle = document.getElementById('mapTitle');
+      const mapSub = document.getElementById('mapSub');
+      const mapCloseBtn = document.getElementById('mapCloseBtn');
+      const mapCopyCoordBtn = document.getElementById('mapCopyCoordBtn');
+      const mapToggleAllBtn = document.getElementById('mapToggleAllBtn');
+      const mapOpenTabLink = document.getElementById('mapOpenTabLink');
+      const mapCursorInfo = document.getElementById('mapCursorInfo');
+
+      let gtaMap = null;
+      let focusLayer = null;
+      let allPinsLayer = null;
+      let showingAllPins = false;
+      let currentCoordStr = '';
+      const parsedSpots = [];
+
+      function parseCoordElement(el) {
+        const raw = el.textContent.trim();
+        const parts = raw.split(',').map((s) => parseFloat(s.trim()));
+        if (parts.length < 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return null;
+        const tr = el.closest('tr');
+        let label = 'Vị trí GTA 5';
+        if (tr) {
+          const cells = tr.querySelectorAll('td');
+          const c0 = cells[0] ? cells[0].innerText.trim() : '';
+          const c1 = cells[1] ? cells[1].innerText.trim() : '';
+          label = c1 && !c1.includes(raw) ? (c0 + ' — ' + c1) : c0;
+        } else {
+          const det = el.closest('details');
+          if (det) {
+            const strong = el.closest('div') && el.closest('div').querySelector('strong');
+            label = (strong ? strong.innerText.trim() : 'Điểm khai thác') + ' #' + (Array.from(el.closest('ol').children).indexOf(el.closest('li')) + 1);
           }
-          toast.textContent = 'Đã copy: ' + text;
-          toast.classList.add('show');
-          clearTimeout(toastTimer);
-          toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+        }
+        return { x: parts[0], y: parts[1], z: parts[2], raw, label };
+      }
+
+      function initGtaMap() {
+        if (gtaMap || typeof L === 'undefined') return;
+        const center_x = 117.3, center_y = 172.8, scale_x = 0.02072, scale_y = 0.0205;
+        const CUSTOM_CRS = L.extend({}, L.CRS.Simple, {
+          projection: L.Projection.LonLat,
+          scale: (zoom) => Math.pow(2, zoom),
+          zoom: (sc) => Math.log(sc) / 0.6931471805599453,
+          distance: (a, b) => Math.hypot(b.lng - a.lng, b.lat - a.lat),
+          transformation: new L.Transformation(scale_x, center_x, -scale_y, center_y),
+          infinite: true
         });
+
+        const baseCdn = 'https://cdn.jsdelivr.net/gh/Trusted-Studios/mapStyles@main';
+        const atlasLayer = L.tileLayer(baseCdn + '/styleAtlas/{z}/{x}/{y}.jpg', {
+          minZoom: 0, maxNativeZoom: 5, maxZoom: 7, noWrap: true,
+          errorTileUrl: baseCdn + '/styleAtlas/empty.jpg',
+          attribution: 'GTA V Atlas (Trusted-Studios)'
+        });
+        const satLayer = L.tileLayer(baseCdn + '/styleSatelite/{z}/{x}/{y}.jpg', {
+          minZoom: 0, maxNativeZoom: 5, maxZoom: 7, noWrap: true,
+          errorTileUrl: baseCdn + '/styleSatelite/empty.jpg',
+          attribution: 'GTA V Satellite (Trusted-Studios)'
+        });
+        const gridLayer = L.tileLayer(baseCdn + '/styleGrid/{z}/{x}/{y}.png', {
+          minZoom: 0, maxNativeZoom: 5, maxZoom: 7, noWrap: true,
+          errorTileUrl: baseCdn + '/styleGrid/empty.png',
+          attribution: 'GTA V Grid (Trusted-Studios)'
+        });
+
+        gtaMap = L.map('gtaMap', {
+          crs: CUSTOM_CRS,
+          minZoom: 0,
+          maxZoom: 7,
+          preferCanvas: true,
+          layers: [atlasLayer],
+          center: [0, 0],
+          zoom: 3
+        });
+
+        L.control.layers({
+          'Atlas (Đường phố)': atlasLayer,
+          'Vệ tinh (Satellite)': satLayer,
+          'Lưới (Grid)': gridLayer
+        }).addTo(gtaMap);
+
+        focusLayer = L.layerGroup().addTo(gtaMap);
+        allPinsLayer = L.layerGroup();
+
+        parsedSpots.forEach((spot) => {
+          const pin = L.circleMarker([spot.y, spot.x], {
+            radius: 6,
+            color: '#0f172a',
+            weight: 1.5,
+            fillColor: '#f59e0b',
+            fillOpacity: 0.9
+          });
+          pin.bindPopup('<strong>' + spot.label + '</strong><br><code>' + spot.raw + '</code>');
+          pin.addTo(allPinsLayer);
+        });
+
+        gtaMap.on('mousemove', (ev) => {
+          mapCursorInfo.textContent = 'Chuột trên map: X: ' + ev.latlng.lng.toFixed(2) + ' | Y: ' + ev.latlng.lat.toFixed(2);
+        });
+
+        gtaMap.on('click', (ev) => {
+          const cx = ev.latlng.lng.toFixed(4);
+          const cy = ev.latlng.lat.toFixed(4);
+          currentCoordStr = cx + ', ' + cy;
+          focusLayer.clearLayers();
+          L.marker([ev.latlng.lat, ev.latlng.lng])
+            .addTo(focusLayer)
+            .bindPopup('<strong>Điểm vừa chọn</strong><br><code>X: ' + cx + ', Y: ' + cy + '</code>')
+            .openPopup();
+          updateShareLink(cx, cy, 'Điểm vừa chọn');
+        });
+      }
+
+      function updateShareLink(x, y, label) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('x', x);
+        url.searchParams.set('y', y);
+        if (label) url.searchParams.set('label', label);
+        mapOpenTabLink.href = url.toString();
+      }
+
+      function openMapAt(x, y, raw, label, zoomLevel) {
+        if (typeof L === 'undefined') {
+          showToast('Không tải được Leaflet CDN (kiểm tra kết nối mạng).');
+          return;
+        }
+        mapModal.classList.add('open');
+        initGtaMap();
+        currentCoordStr = raw || (x + ', ' + y);
+        mapTitle.textContent = '🗺️ ' + (label || 'Bản đồ GTA 5');
+        mapSub.textContent = 'Tọa độ: ' + currentCoordStr + ' • Bấm trên map để đo tọa độ khác';
+        updateShareLink(x, y, label);
+
+        setTimeout(() => {
+          gtaMap.invalidateSize();
+          focusLayer.clearLayers();
+          if (x !== null && y !== null) {
+            const m = L.marker([y, x]).addTo(focusLayer);
+            m.bindPopup('<strong>' + (label || 'Vị trí đã chọn') + '</strong><br><code>' + currentCoordStr + '</code>').openPopup();
+            gtaMap.setView([y, x], zoomLevel || 5);
+          } else {
+            gtaMap.setView([800, 200], 2);
+          }
+        }, 60);
+      }
+
+      function toggleAllPins(forceState) {
+        initGtaMap();
+        showingAllPins = typeof forceState === 'boolean' ? forceState : !showingAllPins;
+        if (showingAllPins) {
+          allPinsLayer.addTo(gtaMap);
+          mapToggleAllBtn.textContent = '📍 Ẩn bớt điểm';
+          mapToggleAllBtn.style.borderColor = 'var(--amber)';
+        } else {
+          gtaMap.removeLayer(allPinsLayer);
+          mapToggleAllBtn.textContent = '📍 Hiện tất cả điểm';
+          mapToggleAllBtn.style.borderColor = '';
+        }
+      }
+
+      document.querySelectorAll('code.coord').forEach((el) => {
+        const spot = parseCoordElement(el);
+        if (spot) parsedSpots.push(spot);
+
+        const wrap = document.createElement('span');
+        wrap.className = 'coord-wrap';
+        el.parentNode.insertBefore(wrap, el);
+        wrap.appendChild(el);
+
+        el.title = 'Bấm để mở trên Bản đồ GTA 5';
+        el.innerHTML = '📍 ' + el.textContent.trim();
+        el.addEventListener('click', () => {
+          if (spot) {
+            openMapAt(spot.x, spot.y, spot.raw, spot.label, 5);
+          }
+        });
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn-copy-mini';
+        copyBtn.title = 'Copy tọa độ';
+        copyBtn.textContent = '📋';
+        copyBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          copyText(spot ? spot.raw : el.textContent.replace('📍 ', '').trim());
+        });
+        wrap.appendChild(copyBtn);
       });
+
+      function openOverviewMap() {
+        openMapAt(null, null, '', 'Toàn bộ vị trí làm bẩn (' + parsedSpots.length + ' điểm)', 2);
+        setTimeout(() => toggleAllPins(true), 80);
+      }
+
+      document.getElementById('openAllMapBtn').addEventListener('click', openOverviewMap);
+      document.getElementById('openAllMapTopBtn').addEventListener('click', openOverviewMap);
+      mapToggleAllBtn.addEventListener('click', () => toggleAllPins());
+      mapCopyCoordBtn.addEventListener('click', () => {
+        if (currentCoordStr) copyText(currentCoordStr);
+      });
+      mapCloseBtn.addEventListener('click', () => mapModal.classList.remove('open'));
+      mapModal.addEventListener('click', (e) => {
+        if (e.target === mapModal) mapModal.classList.remove('open');
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') mapModal.classList.remove('open');
+      });
+
+      // Tự mở map nếu URL có ?x=...&y=...
+      const params = new URLSearchParams(window.location.search);
+      const qx = parseFloat(params.get('x'));
+      const qy = parseFloat(params.get('y'));
+      if (!Number.isNaN(qx) && !Number.isNaN(qy)) {
+        const qLabel = params.get('label') || ('Tọa độ ' + qx + ', ' + qy);
+        openMapAt(qx, qy, qx + ', ' + qy, qLabel, 5);
+      }
     })();
   </script>
 </body>

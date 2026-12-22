@@ -503,6 +503,10 @@
         <a href="#sec-loc-wash" class="sub">3.2. Rửa tiền &amp; Đổi tiền bẩn</a>
         <a href="#sec-loc-jobs" class="sub">3.3. Gỗ/Vàng lậu, Chó, Mộ...</a>
         <a href="#sec-loc-pack" class="sub">3.4. Hệ thống 0r-illegalpack</a>
+
+        <div class="nav-group-title">Vũ khí cận chiến</div>
+        <a href="#sec-melee-loc" class="sub">4.1. Vị trí Sửa, Nâng cấp &amp; Chế</a>
+        <a href="#sec-melee-tier" class="sub">4.2. Bảng Cấp, Phí &amp; Sát thương</a>
       </nav>
 
       <div class="sidebar-actions">
@@ -1078,6 +1082,137 @@
                   Giao 1: <code class="coord">2840.8608, -1447.6238, 40.5677</code><br>
                   Giao 2: <code class="coord">3311.0664, -90.3273, 51.5395</code>
                 </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section class="card" id="sec-melee-loc">
+        <h2>4. Hệ Thống Vũ Khí Cận Chiến (Sửa, Nâng Cấp, Đổi &amp; Sát Thương)</h2>
+
+        <h3>4.1. Vị Trí &amp; Tọa Độ Liên Quan Vũ Khí Cận Chiến</h3>
+        <div class="callout tip">
+          <ul>
+            <li><strong>Hao mòn độ bền (<code>Config.MeleeDurability</code>)</strong>: Mỗi hit đánh trúng trừ <strong>0,5%</strong> độ bền (2 hit mất 1%). Riêng <code>WEAPON_NIGHTSTICK</code>, <code>WEAPON_FLASHLIGHT</code>, <code>WEAPON_POOL_POKER</code> không mất độ bền (<code>0</code>).</li>
+            <li><strong>Chặn on-duty (<code>Config.DutyBlock</code>)</strong>: Cảnh sát &amp; Cứu thương đang on-duty bị chặn dùng Bàn sửa vũ khí và các bàn nâng cấp/đổi đồ.</li>
+            <li><strong>Shop Ammu-Nation (<code>kh_shop["weapon_shop"]</code>)</strong>: Hiện đang đặt <code>Enabled = false</code> trong config.</li>
+          </ul>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Chức năng / Địa điểm</th><th>Tọa độ (bấm để mở Map)</th><th>Hiển thị &amp; Yêu cầu</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Bàn sửa chữa vũ khí</strong> (<code>ox_inventory</code> — <code>prop_tool_bench02</code>)</td>
+                <td><code class="coord">2590.51, 3161.85, 50.83</code> (h: 319.46)</td>
+                <td>Có Blip <strong>"Sửa chữa vũ khí"</strong> (Sprite <code>402</code>, vàng). Sửa lên 100% mất 5s, phí <code>black_money</code> theo % hư hỏng + 1× Huyền Tinh. Phải cất vũ khí trước khi sửa.</td>
+              </tr>
+              <tr>
+                <td><strong>Bàn Nâng cấp vũ khí</strong> &amp; <strong>Nâng cấp sức mạnh</strong> (<code>ox_inventory</code> — <code>weapon</code>, <code>power</code>)</td>
+                <td><code class="coord">107.64, 6629.90, 30.78</code> (h: 134.56)</td>
+                <td>Ẩn Blip (Target). Đập cấp vũ khí &amp; thuộc tính <code>power</code> (1→4). Tỷ lệ tối đa <strong>60%</strong>, thất bại có thể <strong>hạ cấp</strong> (<code>DowngradeItemOnFail = true</code>), thu phí <code>black_money</code> 10.000–60.000.</td>
+              </tr>
+              <tr>
+                <td><strong>Bàn Đổi quần áo/vũ khí</strong> (<code>ox_inventory</code> — <code>exchange</code>)</td>
+                <td><code class="coord">153.91, 6646.50, 30.66</code> (h: 134.56)</td>
+                <td>Ẩn Blip (Target). Đổi ngẫu nhiên sang vũ khí cùng nhóm bậc với phí <code>black_money</code> 20.000–60.000 (không giữ metadata).</td>
+              </tr>
+              <tr>
+                <td><strong>Bàn chế tạo — Gara Trung tâm</strong> (<code>kh_shop["chetao"]</code>)</td>
+                <td><code class="coord">261.0792, -777.6233, 29.6070</code> (h: 250.78)</td>
+                <td>Có Blip <strong>"Bàn chế tạo"</strong>. Chế <code>WEAPON_KNUCKLE</code> (Tay gấu thép): 5× <code>steel</code> + 1× <code>huyentinh3</code> + <code>1.000 black_money</code> (tỷ lệ 10%, level 3).</td>
+              </tr>
+              <tr>
+                <td><strong>Bàn chế tạo — Sa mạc</strong> (<code>kh_shop["chetao"]</code>)</td>
+                <td><code class="coord">2766.7273, 3463.6174, 54.6453</code> (h: 69.49)</td>
+                <td>Có Blip <strong>"Bàn chế tạo"</strong>. Chế <code>WEAPON_KNUCKLE</code> (Tay gấu thép): 5× <code>steel</code> + 1× <code>huyentinh3</code> + <code>1.000 black_money</code> (tỷ lệ 10%, level 3).</td>
+              </tr>
+              <tr>
+                <td><strong>Bàn chế tạo — Khu 12h</strong> (<code>kh_shop["chetao"]</code>)</td>
+                <td><code class="coord">140.6709, 6614.7163, 31.0804</code> (h: 67.60)</td>
+                <td>Có Blip <strong>"Bàn chế tạo"</strong>. Chế <code>WEAPON_KNUCKLE</code> (Tay gấu thép): 5× <code>steel</code> + 1× <code>huyentinh3</code> + <code>1.000 black_money</code> (tỷ lệ 10%, level 3).</td>
+              </tr>
+              <tr>
+                <td><strong>Shop quy đổi Tòa Thị Chính</strong> (<code>kh_shop["quydoi"]</code>)</td>
+                <td><code class="coord">-545.1474, -204.0564, 38.2152</code> (h: 208.61)</td>
+                <td>Có Blip <strong>"Shop quy đổi"</strong> (Sprite <code>58</code>, xanh). Đổi <code>WEAPON_GEN1</code> + 299 HCoin → <code>WEAPON_GEN2..5</code>; đổi <code>WEAPON_BLGKARAM</code> + 199 HCoin → 21 mẫu Karambit khác.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-melee-tier">4.2. Bảng Phân Cấp, Phí Sửa Chữa, Đập Đồ &amp; Sát Thương (<code>kh_weapons</code> + <code>ox_inventory</code>)</h3>
+        <div class="callout important">
+          <ul>
+            <li><strong>Công thức sát thương (<code>kh_weapons/config.lua</code>)</strong>: <code>Sát thương = (Hệ số cận chiến) × (Hệ số độ hiếm)</code>. Độ hiếm cấp 1→6 nhân lần lượt <code>1.0</code>, <code>1.2</code>, <code>1.4</code>, <code>1.6</code>, <code>1.8</code>, <code>2.0</code>.</li>
+            <li><strong>Đòn kết liễu one-hit (Stealth Kill)</strong>: Bị chặn mặc định (<code>stealthKillDamage = 25</code> HP), <strong>chỉ nhóm Cấp 6</strong> (Dao + Kiếm + Karambit) được phép kết liễu.</li>
+            <li><strong>Nâng cấp <code>power</code> (thuộc tính)</strong>: Áp dụng cho mọi melee Tier 1–6 (trừ <code>WEAPON_NIGHTSTICK</code>). Giá trị phôi: cấp 1 = <code>12.5</code>, cấp 2 = <code>50</code>, cấp 3 = <code>200</code>, cấp 4 = <code>800</code> + phí tiền bẩn theo bậc (10.000→40.000).</li>
+          </ul>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="center">Cấp</th>
+                <th>Danh sách vũ khí (<code>WEAPON_*</code>)</th>
+                <th class="num">Hệ số Dmg</th>
+                <th>Sửa chữa (Bàn sửa)</th>
+                <th>Đập vũ khí (<code>dapdo</code>)</th>
+                <th class="num">Phí Đổi đồ (<code>doido</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="center"><span class="badge common">1</span></td>
+                <td><code>WEAPON_NIGHTSTICK</code> (Dùi cui — dmg <code>2.0</code>, không mòn)<br><code>WEAPON_KNUCKLE</code> (Tay gấu thép)</td>
+                <td class="num"><code>2.0</code> / <code>0.65</code></td>
+                <td>1× HT <code>1</code>+ &amp; tối đa <strong class="price">5.000</strong> <code>black_money</code></td>
+                <td><code>KNUCKLE</code>: giá trị <code>50</code>, phí <code>10.000</code> <code>black_money</code></td>
+                <td class="num">—</td>
+              </tr>
+              <tr>
+                <td class="center"><span class="badge common">2</span></td>
+                <td><code>WEAPON_POOLCUE</code> (Gậy Bida), <code>WEAPON_BAT</code> (Gậy bóng chày), <code>WEAPON_CANDYCANE</code> (Gậy kẹo Noel)</td>
+                <td class="num"><code>0.8</code></td>
+                <td>1× HT <code>1</code>+ &amp; tối đa <strong class="price">10.000</strong> <code>black_money</code></td>
+                <td>Giá trị <code>200</code>, phí <code>20.000</code> <code>black_money</code></td>
+                <td class="num price">20.000</td>
+              </tr>
+              <tr>
+                <td class="center"><span class="badge on">3</span></td>
+                <td><code>WEAPON_CROWBAR</code> (Xà beng), <code>WEAPON_WRENCH</code> (Mỏ lết), <code>WEAPON_HAMMER</code> (Búa), <code>WEAPON_GOLFCLUB</code> (Gậy Golf), <code>WEAPON_HATCHET</code> (Rìu tay)</td>
+                <td class="num"><code>1.1</code></td>
+                <td>1× HT <code>2</code>+ &amp; tối đa <strong class="price">20.000</strong> <code>black_money</code></td>
+                <td>Giá trị <code>800</code>, phí <code>30.000</code> <code>black_money</code></td>
+                <td class="num price">30.000</td>
+              </tr>
+              <tr>
+                <td class="center"><span class="badge rare">4</span></td>
+                <td><code>WEAPON_BATTLEAXE</code> (Rìu chiến), <code>WEAPON_MACHETE</code> (Mã tấu)</td>
+                <td class="num"><code>1.3</code></td>
+                <td>1× HT <code>3</code>+ &amp; tối đa <strong class="price">30.000</strong> <code>black_money</code></td>
+                <td>Giá trị <code>3.200</code>, phí <code>40.000</code> <code>black_money</code></td>
+                <td class="num price">40.000</td>
+              </tr>
+              <tr>
+                <td class="center"><span class="badge warn">5</span></td>
+                <td><code>WEAPON_STUNROD</code> (Gậy tích điện — dmg <code>1.0</code>)<br><code>WEAPON_STONE_HATCHET</code> (Rìu đá — dmg <code>0.55</code>)</td>
+                <td class="num"><code>1.0</code> / <code>0.55</code></td>
+                <td>1× HT <code>3</code>+ &amp; tối đa <strong class="price">40.000</strong> <code>black_money</code></td>
+                <td><span class="badge off">Đang comment tắt</span> (phí bậc: <code>50.000</code>)</td>
+                <td class="num price">50.000</td>
+              </tr>
+              <tr>
+                <td class="center"><span class="badge off">6</span></td>
+                <td><code>WEAPON_SWITCHBLADE</code> (Dao bấm), <code>WEAPON_KNIFE</code> (Dao găm), <code>WEAPON_DAGGER</code> (Dao cổ), <code>WEAPON_BOTTLE</code> (Chai vỡ), Kiếm <code>WEAPON_GEN1..5</code>, 22 mẫu Karambit (<code>*KARAM</code>) <span class="badge warn">Stealth Kill</span></td>
+                <td class="num"><code>1.5</code></td>
+                <td>1× HT <code>3</code>+ &amp; tối đa <strong class="price">50.000</strong> <code>black_money</code></td>
+                <td><span class="badge off">Đang comment tắt</span> (phí bậc: <code>60.000</code>)</td>
+                <td class="num price">60.000</td>
               </tr>
             </tbody>
           </table>
